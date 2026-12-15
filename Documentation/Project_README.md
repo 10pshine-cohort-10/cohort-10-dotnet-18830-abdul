@@ -1,0 +1,236 @@
+# Task Management System
+
+A web-based task management system where users organize and track their tasks. It supports authentication with role-based authorization, full task CRUD, logging, global exception handling, and unit testing, backed by SQL Server.
+
+> **10Pearls .NET Fullstack (.NET + ReactJS) project** · Developer: **Abdul Haseeb Qazi** · Final deadline: **Jan 11, 2027**
+
+---
+
+## 📊 Project status
+
+| Phase | Scope | Weight | Status |
+|---|---|---|---|
+| **Month 1: Backend** | API, database, auth, logging, error handling, unit tests | 50% | ✅ Implemented (see [Progress Report](Progress_Report.md)) |
+| **Month 2: Frontend & Quality** | React UI (6 screens), SonarQube, final testing and docs | 50% | ⏳ Planned (Dec 13 – Jan 11) |
+
+### Assignment requirements: coverage
+
+| Requirement (from assignment) | Status | Where |
+|---|---|---|
+| User registration and login | ✅ | `POST /api/auth/register`, `POST /api/auth/login` |
+| Roles (Admin, User) with restricted access | ✅ | JWT role claim, `[Authorize(Roles = "Admin")]`, rules in `TaskService` |
+| Create / read / update / delete tasks | ✅ | `TasksController` |
+| Assign tasks to users, set priorities | ✅ | `AssignedToUserId`, `Priority` |
+| Categorize tasks and add due dates | ✅ | `Categories` table, `DueDate` |
+| Logging with Serilog (events, errors, user activities) | ✅ | Console + daily rolling file in `Logs/` |
+| Entity Framework + SQL schema | ✅ | `AppDbContext`, migrations, [Database Design](../Database/Database_Design.md) |
+| Global exception handling, logged with Serilog | ✅ | `Middleware/GlobalExceptionHandler.cs` |
+| xUnit tests: controllers, services, data access | ✅ | `Tests/TaskManagement.Tests` |
+| Dashboard counts (user-specific; all for admin) | ✅ API · ⏳ UI | `GET /api/dashboard/summary` |
+| User profile | ✅ API · ⏳ UI | `GET /api/users/me` |
+| Search and filter (optional) | ✅ API · ⏳ UI | `GET /api/tasks?status=&priority=&categoryId=&search=` |
+| React.js frontend (6 screens) | ⏳ Month 2 | `Frontend/` |
+| SonarQube (C# + JavaScript rules) | ⏳ Month 2 | — |
+| Git branching and merging | ✅ | `main` / `develop` / `feature/*` |
+
+---
+
+## 🛠 Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | ASP.NET Core Web API (.NET 11), C# |
+| Database | SQL Server (LocalDB), Entity Framework Core 11 |
+| Authentication | JWT Bearer tokens, BCrypt password hashing |
+| Logging | Serilog (console + rolling file) |
+| API docs / testing UI | OpenAPI + Swagger UI |
+| Testing | xUnit, Moq, EF Core InMemory |
+| Frontend (Month 2) | React.js |
+| Code quality (Month 2) | SonarQube |
+| Version control | Git + GitHub |
+
+---
+
+## 🏗 Architecture
+
+A layered (clean) architecture. Each layer has one job, and inner layers do not depend on outer ones.
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│  TaskManagement.API           (presentation)                  │
+│  Controllers · JWT · Serilog · GlobalExceptionHandler · Swagger│
+└───────────────┬───────────────────────────────┬───────────────┘
+                │ uses interfaces               │
+┌───────────────▼───────────────┐   ┌───────────▼───────────────┐
+│  TaskManagement.Core          │◄──│ TaskManagement.Infrastructure│
+│  Entities · DTOs · Interfaces │   │ AppDbContext (EF Core)     │
+│  Services (business rules)    │   │ Repositories · BCrypt      │
+└───────────────────────────────┘   └───────────┬───────────────┘
+                                                │
+                                        ┌───────▼───────┐
+                                        │  SQL Server   │
+                                        └───────────────┘
+```
+
+**Request flow:** `HTTP request → Controller → Service (rules) → Repository (EF Core) → SQL Server`
+
+- **Core** has no dependency on EF Core or ASP.NET, so services can be unit-tested with mocks.
+- **Infrastructure** implements Core's interfaces (`ITaskRepository`, `IPasswordHasher`, …).
+- **API** wires everything together with dependency injection in `Program.cs`.
+
+---
+
+## 📁 Project structure
+
+```
+Complete_Project/
+├── Backend/
+│   ├── TaskManagement.slnx
+│   ├── TaskManagement.API/
+│   │   ├── Controllers/        Auth, Tasks, Dashboard, Users, Categories
+│   │   ├── Middleware/         GlobalExceptionHandler
+│   │   ├── Security/           JWT settings + token service
+│   │   ├── Extensions/         ClaimsPrincipal → CurrentUser
+│   │   ├── Program.cs          DI, auth, Serilog, pipeline
+│   │   ├── appsettings.json
+│   │   └── TaskManagement.API.http   24 manual test requests
+│   ├── TaskManagement.Core/
+│   │   ├── Entities/  Enums/  DTOs/  Interfaces/  Services/  Mappings/  Common/
+│   └── TaskManagement.Infrastructure/
+│       ├── Data/               AppDbContext + Migrations
+│       ├── Repositories/       Task, User, Category
+│       └── Security/           BCryptPasswordHasher
+├── Tests/TaskManagement.Tests/ xUnit tests (services, repositories, controllers, middleware, security)
+├── Database/                   SQL script + database design
+├── Documentation/              Progress report, API reference
+└── Frontend/                   React app (Month 2)
+```
+
+---
+
+## 🚀 Getting started
+
+### Prerequisites
+- .NET SDK 11
+- SQL Server LocalDB (installed with Visual Studio) or SQL Server Express
+- EF Core CLI: `dotnet tool install --global dotnet-ef`
+
+### Run the API
+```powershell
+cd Backend
+dotnet restore
+dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
+dotnet run --project TaskManagement.API --launch-profile http
+```
+Then open **http://localhost:5154/swagger**.
+
+### Test accounts (seed data)
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@taskmanager.com` | `Admin@123` |
+| User | `user@taskmanager.com` | `User@123` |
+
+### Using Swagger with JWT
+1. `POST /api/auth/login` → **Try it out** → enter a test account → **Execute**
+2. Copy the `token` value from the response
+3. Click **Authorize** (top right) → paste the token → **Authorize**
+4. All `[Authorize]` endpoints now work
+
+### Run the unit tests
+```powershell
+dotnet test Backend/TaskManagement.slnx
+```
+
+---
+
+## 🔌 API endpoints
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Sign up (role is always `User`) |
+| POST | `/api/auth/login` | Public | Log in, returns a JWT |
+| GET | `/api/tasks` | User | List tasks (Admin: all · User: own). Filters: `status`, `priority`, `categoryId`, `assignedToUserId`, `search` |
+| GET | `/api/tasks/{id}` | User | Task detail |
+| POST | `/api/tasks` | User | Create a task |
+| PUT | `/api/tasks/{id}` | User | Update a task |
+| DELETE | `/api/tasks/{id}` | User | Delete a task (creator or Admin) |
+| GET | `/api/dashboard/summary` | User | Pending / InProgress / Completed / Overdue counts |
+| GET | `/api/users/me` | User | Current user's profile |
+| GET | `/api/users` | **Admin** | All users (for the assignment dropdown) |
+| GET | `/api/categories` | User | Categories (for the task form) |
+
+Full details: [Documentation/API_Reference.md](API_Reference.md)
+
+### Role rules
+| Action | Admin | User |
+|---|---|---|
+| View tasks | All | Assigned to them or created by them |
+| Assign a task | To anyone | Only to themselves (auto-assigned if empty) |
+| Update a task | Any | Only their own |
+| Delete a task | Any | Only tasks they created |
+| List all users | ✅ | ❌ 403 |
+
+---
+
+## 📝 Logging (Serilog)
+
+- **Sinks:** console, plus a daily rolling file `Backend/TaskManagement.API/Logs/taskmanagement-YYYYMMDD.log` (14 days kept)
+- **Request logging:** every HTTP request is logged with method, path, status code and duration
+- **User activity:** registration, login success/failure, task create/update/delete (with user id and task id)
+- **Errors:** every unhandled exception is logged with its stack trace and a `traceId`
+- Configured in `appsettings.json` → `Serilog` section (no code change needed to adjust levels)
+
+## ⚠️ Error handling
+
+- `GlobalExceptionHandler` (ASP.NET Core `IExceptionHandler`) catches any unhandled exception, logs it, and returns a consistent [RFC 7807 ProblemDetails](https://www.rfc-editor.org/rfc/rfc7807) JSON response with a `traceId`.
+- Technical details are hidden in Production (shown only in Development).
+- Expected business errors are returned as ProblemDetails from the service layer: `400` validation, `401` bad credentials, `403` forbidden, `404` not found, `409` duplicate email.
+- Input validation uses data annotations on DTOs (e.g. title 3–200 chars, strong password, matching confirm password).
+
+## ✅ Testing
+
+| Test class | Layer | What it covers |
+|---|---|---|
+| `TaskServiceTests` | Service | Role rules, validation, assignment, dashboard counts |
+| `AuthServiceTests` | Service | Duplicate email, hashing, role, login success/failure |
+| `TaskRepositoryTests` | Data access | Filters, search, visibility, includes, counts (EF InMemory) |
+| `TasksControllerTests` | Controller | Status codes (200/201/204/400/403/404), current-user mapping |
+| `AuthControllerTests` | Controller | 200/201/401/409 responses |
+| `GlobalExceptionHandlerTests` | Middleware | 500/401/404 mapping, detail hiding in Production |
+| `SecurityTests` | Security | BCrypt hashing, seeded password, JWT claims |
+
+Manual API test cases: `Backend/TaskManagement.API/TaskManagement.API.http` (TC-01 … TC-24)
+
+---
+
+## 🌿 Git workflow
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable, submitted versions only |
+| `develop` | Integration branch for completed features |
+| `feature/<name>` | One branch per feature, merged into `develop` with `--no-ff` |
+
+Feature branches so far: `feature/database-setup`, `feature/task-crud`, `feature/auth-logging-tests`
+
+---
+
+## 🗓 Month 1 work breakdown
+
+Month 1 work is split into four milestones. The dated history is in [Progress_Report.md](Progress_Report.md) and in the Git commit log.
+
+| Milestone | Deliverables | Status |
+|---|---|---|
+| **1. Foundation** | Layered solution (API / Core / Infrastructure), Git repo, branching strategy | ✅ |
+| **2. Data layer** | Schema design, EF Core, migrations, seed data | ✅ |
+| **3. Task API** | CRUD endpoints, DTO validation, filters/search, Swagger UI | ✅ |
+| **4. Security & quality** | JWT auth, roles, Serilog, global exception handling, xUnit tests, dashboard and profile APIs | ✅ |
+
+## 🗺 Roadmap: remaining 4 weeks (Dec 13, 2026 – Jan 11, 2027)
+
+| Week | Dates | Focus |
+|---|---|---|
+| 1 | Dec 13 – Dec 19 | Push to GitHub, submit Month 1 · React setup (Vite, routing, API client with JWT) · Sign Up / Log In screens |
+| 2 | Dec 20 – Dec 26 | Dashboard (status counts) · Task List with filters and search · Task Detail |
+| 3 | Dec 27 – Jan 2 | New/Edit Task form · User Profile + Logout · role-based UI · responsive styling |
+| 4 | Jan 3 – Jan 11 | SonarQube (C# + JS rules) and fixes · test coverage · optional features · final docs → **submit Jan 11** |
