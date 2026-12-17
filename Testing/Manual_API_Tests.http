@@ -9,6 +9,9 @@
 
 # Demo passwords repo mein nahi hain. Neeche wahi passwords likhein jo aap ne user-secrets mein set kiye
 # (DemoData:AdminPassword aur DemoData:UserPassword). Ye file apne passwords ke saath commit na karein.
+# JSON escaping: value seedha JSON body mein jati hai (REST Client encode nahi karta). Is liye password mein
+#   "  ho to  \"  likhein, aur  \  ho to  \\  likhein. Asal password (user-secrets wala) waisa hi rehta hai.
+#   Misaal: asal password  ab"c\d-12   ->   @adminPassword = ab\"c\\d-12
 @adminPassword = REPLACE_WITH_YOUR_DEMO_ADMIN_PASSWORD
 @userPassword = REPLACE_WITH_YOUR_DEMO_USER_PASSWORD
 

@@ -211,7 +211,8 @@ dotnet restore
 # 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
 dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
 
-# 2. One-time: choose your OWN demo-account passwords (8+ characters). They stay in user-secrets, never in the repo.
+# 2. One-time: choose your OWN demo-account passwords: 8 characters minimum and 72 UTF-8 bytes maximum
+#    (72 plain English characters; Urdu letters or emoji use 2-4 bytes each). They stay in user-secrets, never in the repo.
 #    Skip this if you do not want demo accounts; then register your own user via /api/auth/register.
 dotnet user-secrets set "DemoData:AdminPassword" "<choose an admin password>" --project TaskManagement.API
 dotnet user-secrets set "DemoData:UserPassword" "<choose a user password>" --project TaskManagement.API
@@ -247,6 +248,16 @@ dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project TaskM
 |---|---|---|
 | Admin | `admin@taskmanager.com` | the value you set in `DemoData:AdminPassword` |
 | User | `user@taskmanager.com` | the value you set in `DemoData:UserPassword` |
+
+> **Changing a demo password later:** the password is only read when the account is **created**. If the demo accounts already exist in your local database, setting a new `DemoData` value does **not** change them: the old password keeps working and the new one fails. To reset them safely on your **local development database only** (this deletes all its data), run from the `Backend` folder:
+>
+> ```powershell
+> $env:ASPNETCORE_ENVIRONMENT = "Development"
+> dotnet ef database drop --force --project TaskManagement.Infrastructure --startup-project TaskManagement.API
+> dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
+> ```
+>
+> The next `dotnet run` re-creates the demo accounts with the current `DemoData` passwords. Otherwise, keep using the password the accounts were created with.
 
 
 > **Demo accounts are for local development only.** They are created only when the API starts with `ASPNETCORE_ENVIRONMENT=Development` **and** you have set the `DemoData` passwords in user-secrets. No password is stored in the repository. Each Development run re-creates a demo account if it is missing, so:

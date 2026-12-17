@@ -84,7 +84,7 @@ Extra backend work done early, for the Month 2 screens: dashboard counts API, us
 ## 5. How to verify
 
 1. `dotnet ef database update …` then `dotnet run …` (see the [README](../README.md#-how-to-run))
-2. Swagger at `http://localhost:5154/swagger`: log in as `admin@taskmanager.com` with the demo password you set in user-secrets (`DemoData:AdminPassword`, see the README), then click **Authorize**
+2. Swagger at `http://localhost:5154/swagger`: log in as `admin@taskmanager.com` with the demo password you set in user-secrets (`DemoData:AdminPassword`, see the README), then click **Authorize**. If the account already existed before you changed that secret, its **original** password still applies; to use the new one, recreate the local database as described in the README ("Changing a demo password later")
 3. Run the manual test cases in `TaskManagement.API.http` (TC-01 … TC-24)
 4. `dotnet test Backend/TaskManagement.slnx`: all unit tests should pass
 5. Check `Backend/TaskManagement.API/Logs/` for the Serilog log file
