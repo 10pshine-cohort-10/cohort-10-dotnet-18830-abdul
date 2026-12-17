@@ -63,7 +63,7 @@ public class AuthControllerTests
         var response = await _controller.Register(new RegisterDto());
 
         var created = Assert.IsType<CreatedResult>(response.Result);
-        Assert.Equal("/api/users/9", created.Location);
+        Assert.Equal("/api/users/me", created.Location);
     }
 
     [Fact]

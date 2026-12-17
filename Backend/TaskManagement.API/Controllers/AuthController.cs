@@ -38,7 +38,8 @@ public class AuthController : ApiControllerBase
         _logger.LogInformation("New user registered. UserId: {UserId}, Email: {Email}",
             result.Data!.User.Id, result.Data.User.Email);
 
-        return Created($"/api/users/{result.Data.User.Id}", result.Data);
+        // Location: naye user ki profile ka maujood endpoint (naye token ke saath kaam karta hai)
+        return Created("/api/users/me", result.Data);
     }
 
     /// <summary>Login karke JWT token lena. POST /api/auth/login</summary>
