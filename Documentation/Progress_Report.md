@@ -77,12 +77,13 @@ Extra backend work done early, for the Month 2 screens: dashboard counts API, us
 | Dec 12, 2026 | Milestone 2: database schema, migration, seed data | `feature/database-setup` · `120509f` → merged to `develop` (`6a27cac`) |
 | Dec 12, 2026 | Milestone 3: Task CRUD API + Swagger | `feature/task-crud` |
 | Dec 12, 2026 | Milestone 4: JWT auth, roles, Serilog, exception handling, xUnit tests, dashboard/profile APIs, documentation | `feature/auth-logging-tests` |
+| Dec 17, 2026 | CodeRabbit review: all 19 findings fixed (8 major, 11 minor): JWT key moved to user-secrets, demo accounts made Development-only, async Serilog sinks, null guards, input validation, one-query dashboard counts, docs. 53/53 tests pass | `feature/month1-backend` (PR #1) |
 
 ---
 
 ## 5. How to verify
 
-1. `dotnet ef database update …` then `dotnet run …` (see the [README](../README.md#-getting-started))
+1. `dotnet ef database update …` then `dotnet run …` (see the [README](../README.md#-how-to-run))
 2. Swagger at `http://localhost:5154/swagger`: log in as `admin@taskmanager.com` / `Admin@123`, then click **Authorize**
 3. Run the manual test cases in `TaskManagement.API.http` (TC-01 … TC-24)
 4. `dotnet test Backend/TaskManagement.slnx`: all unit tests should pass

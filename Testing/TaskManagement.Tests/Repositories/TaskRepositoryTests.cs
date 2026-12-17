@@ -117,22 +117,23 @@ public class TaskRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetStatusCounts_ForAdmin_GroupsAllTasksByStatus()
+    public async Task GetDashboardCounts_ForAdmin_CountsAllTasksByStatus()
     {
-        var counts = await _repository.GetStatusCountsAsync(null);
+        var counts = await _repository.GetDashboardCountsAsync(null, DateTime.UtcNow);
 
-        Assert.Equal(2, counts[TaskItemStatus.Pending]);
-        Assert.Equal(1, counts[TaskItemStatus.InProgress]);
-        Assert.Equal(1, counts[TaskItemStatus.Completed]);
+        Assert.Equal(4, counts.Total);
+        Assert.Equal(2, counts.Pending);
+        Assert.Equal(1, counts.InProgress);
+        Assert.Equal(1, counts.Completed);
     }
 
     [Fact]
-    public async Task GetOverdueCount_IgnoresCompletedTasks()
+    public async Task GetDashboardCounts_OverdueIgnoresCompletedTasks()
     {
         // Task 1 overdue + Pending (count hoga), Task 3 overdue lekin Completed (nahi hoga)
-        var overdue = await _repository.GetOverdueCountAsync(null, DateTime.UtcNow);
+        var counts = await _repository.GetDashboardCountsAsync(null, DateTime.UtcNow);
 
-        Assert.Equal(1, overdue);
+        Assert.Equal(1, counts.Overdue);
     }
 
     [Fact]

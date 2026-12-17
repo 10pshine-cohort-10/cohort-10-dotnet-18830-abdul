@@ -94,25 +94,6 @@ public partial class _20261212075946_InitialCreate : Migration
                 { 3, "Parhai aur seekhna", "Study" }
             });
 
-        migrationBuilder.InsertData(
-            table: "Users",
-            columns: new[] { "Id", "CreatedAt", "Email", "FullName", "PasswordHash", "Role" },
-            values: new object[,]
-            {
-                { 1, new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), "admin@taskmanager.com", "System Admin", "$2a$11$ZH5ks8Ju9ol2WCEGAU1l0uHibwFJrAxeoG2TmXWJkSU5l4JlX/Fa.", "Admin" },
-                { 2, new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), "user@taskmanager.com", "Demo User", "$2a$11$zatyWJ097w8NmeST3Hww4.PsjrD1ufmSmknbVTqXvUazVCcFx6TBC", "User" }
-            });
-
-        migrationBuilder.InsertData(
-            table: "Tasks",
-            columns: new[] { "Id", "AssignedToUserId", "CategoryId", "CreatedAt", "CreatedByUserId", "Description", "DueDate", "Priority", "Status", "Title", "UpdatedAt" },
-            values: new object[,]
-            {
-                { 1, 2, 1, new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), 1, "Layered solution banana aur Git initialize karna", new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc), "High", "Completed", "Setup project structure", null },
-                { 2, 2, 1, new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), 1, "Users, Tasks aur Categories tables", new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc), "High", "InProgress", "Design database schema", null },
-                { 3, 2, 3, new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), 2, "Components, props aur state", new DateTime(2026, 12, 25, 0, 0, 0, 0, DateTimeKind.Utc), "Medium", "Pending", "Learn React basics", null }
-            });
-
         migrationBuilder.CreateIndex(
             name: "IX_Categories_Name",
             table: "Categories",

@@ -126,7 +126,8 @@ Rules: title 3–200 chars · description ≤ 2000 · due date not in the past �
 **201** → `Task` (with a `Location` header) · **400** · **403**
 
 ### PUT /api/tasks/{id}
-Same body as POST. **200** → `Task` · **400** · **403** · **404**
+Same body and rules as POST, with one difference for the due date: a **new** due date cannot be in the past, but an **unchanged** due date is accepted even if it has already passed. This lets you update an overdue task (for example, mark it `Completed`) without changing its due date.
+**200** → `Task` · **400** · **403** · **404**
 
 ### DELETE /api/tasks/{id}
 Only the creator or an Admin. **204** · **403** · **404**

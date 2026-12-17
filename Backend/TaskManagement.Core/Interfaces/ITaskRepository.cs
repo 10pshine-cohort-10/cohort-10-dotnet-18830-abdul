@@ -1,6 +1,6 @@
+using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Tasks;
 using TaskManagement.Core.Entities;
-using TaskManagement.Core.Enums;
 
 namespace TaskManagement.Core.Interfaces;
 
@@ -19,6 +19,6 @@ public interface ITaskRepository
     Task DeleteAsync(TaskItem task);
     Task<bool> CategoryExistsAsync(int categoryId);
     Task<bool> UserExistsAsync(int userId);
-    Task<Dictionary<TaskItemStatus, int>> GetStatusCountsAsync(int? visibleToUserId);
-    Task<int> GetOverdueCountAsync(int? visibleToUserId, DateTime nowUtc);
+    /// <summary>Dashboard ke saare counts (total, har status, overdue) ek hi query mein.</summary>
+    Task<TaskCounts> GetDashboardCountsAsync(int? visibleToUserId, DateTime nowUtc);
 }

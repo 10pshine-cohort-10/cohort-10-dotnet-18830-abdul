@@ -18,10 +18,10 @@
 | TasksControllerTests | Controller | 9 |
 | AuthControllerTests | Controller | 4 |
 | GlobalExceptionHandlerTests | Middleware | 4 |
-| SecurityTests | BCrypt + JWT | 4 |
-| **Total** | | **52** |
+| SecurityTests | BCrypt + JWT | 5 |
+| **Total** | | **53** |
 
-**Result:** ✅ Passed: **52 / 52** · Failed: 0 · Skipped: 0 · Duration: 5.6 s · Date run: Dec 12, 2026
+**Result:** ✅ Passed: **53 / 53** · Failed: 0 · Skipped: 0 · Duration: 2.6 s · Date run: Dec 17, 2026 (after the CodeRabbit review fixes)
 *(Paste a screenshot of the `dotnet test` summary: `Testing/Screenshots/unit-tests.png`)*
 
 ---

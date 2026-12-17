@@ -34,7 +34,27 @@ public class SecurityTests
     [Fact]
     public void PasswordHasher_WithInvalidHash_ReturnsFalseInsteadOfCrashing()
     {
-        Assert.False(new BCryptPasswordHasher().Verify("anything", "not-a-bcrypt-hash"));
+        var hasher = new BCryptPasswordHasher();
+
+        Assert.False(hasher.Verify("anything", "not-a-bcrypt-hash"));
+        Assert.False(hasher.Verify("anything", "$2a$1.$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyz012")); // rounds number nahi
+        Assert.False(hasher.Verify("anything", "$2a$11$short"));                                             // adhoora hash
+        Assert.False(hasher.Verify("anything", ""));                                                         // khaali
+    }
+
+    [Fact]
+    public void PasswordHasher_PasswordsThatDifferAfter72Bytes_AreNotAccepted()
+    {
+        var hasher = new BCryptPasswordHasher();
+        var prefix = "Password1" + new string('a', 63); // bilkul 72 bytes
+        var hash = hasher.Hash(prefix);
+
+        // 72 bytes se lamba password hash hi nahi hota
+        Assert.Throws<ArgumentException>(() => hasher.Hash(prefix + "X"));
+        // Pehle 72 bytes same lekin aakhir mein alag: login fail hona chahiye
+        Assert.False(hasher.Verify(prefix + "Y", hash));
+        // Asli password ab bhi kaam karta hai
+        Assert.True(hasher.Verify(prefix, hash));
     }
 
     [Fact]

@@ -65,16 +65,6 @@ INSERT INTO [Categories] ([Id], [Name], [Description]) VALUES
     (3, N'Study',    N'Parhai aur seekhna');
 SET IDENTITY_INSERT [Categories] OFF;
 
--- Test passwords: admin@taskmanager.com = Admin@123, user@taskmanager.com = User@123
-SET IDENTITY_INSERT [Users] ON;
-INSERT INTO [Users] ([Id], [FullName], [Email], [PasswordHash], [Role], [CreatedAt]) VALUES
-    (1, N'System Admin', N'admin@taskmanager.com', N'$2a$11$ZH5ks8Ju9ol2WCEGAU1l0uHibwFJrAxeoG2TmXWJkSU5l4JlX/Fa.', N'Admin', '2026-12-01T00:00:00'),
-    (2, N'Demo User',    N'user@taskmanager.com',  N'$2a$11$zatyWJ097w8NmeST3Hww4.PsjrD1ufmSmknbVTqXvUazVCcFx6TBC', N'User',  '2026-12-01T00:00:00');
-SET IDENTITY_INSERT [Users] OFF;
-
-SET IDENTITY_INSERT [Tasks] ON;
-INSERT INTO [Tasks] ([Id], [Title], [Description], [Status], [Priority], [DueDate], [CreatedAt], [UpdatedAt], [CategoryId], [AssignedToUserId], [CreatedByUserId]) VALUES
-    (1, N'Setup project structure', N'Layered solution banana aur Git initialize karna', N'Completed',  N'High',   '2026-12-13T00:00:00', '2026-12-01T00:00:00', NULL, 1, 2, 1),
-    (2, N'Design database schema',  N'Users, Tasks aur Categories tables',               N'InProgress', N'High',   '2026-12-15T00:00:00', '2026-12-01T00:00:00', NULL, 1, 2, 1),
-    (3, N'Learn React basics',      N'Components, props aur state',                      N'Pending',    N'Medium', '2026-12-25T00:00:00', '2026-12-01T00:00:00', NULL, 3, 2, 2);
-SET IDENTITY_INSERT [Tasks] OFF;
+-- Demo users aur sample tasks yahan JAAN-BOOJH KAR nahi hain (hard-coded credentials ka khatra).
+-- Development mein app khud DevelopmentDataSeeder ke zariye demo accounts banati hai.
+-- Production mein admin account kisi private tareeqe se banayein (password kabhi repo mein na likhein).

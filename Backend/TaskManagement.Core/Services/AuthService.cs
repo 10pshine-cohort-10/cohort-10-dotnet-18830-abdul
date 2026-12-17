@@ -2,6 +2,7 @@ using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Auth;
 using TaskManagement.Core.Entities;
 using TaskManagement.Core.Enums;
+using TaskManagement.Core.Exceptions;
 using TaskManagement.Core.Interfaces;
 using TaskManagement.Core.Mappings;
 
@@ -36,6 +37,19 @@ public class AuthService : IAuthService
         ArgumentException.ThrowIfNullOrWhiteSpace(dto.Email);
         ArgumentException.ThrowIfNullOrEmpty(dto.Password);
 
+        // BCrypt sirf pehle 72 bytes padhta hai -> lamba password reject (bytes gine jate hain, characters nahi)
+        if (!PasswordRules.IsWithinBcryptLimit(dto.Password))
+        {
+            return ServiceResult<AuthResponseDto>.Invalid($"Password must not exceed {PasswordRules.MaxBytes} bytes (some characters, such as Urdu letters or emoji, use more than one byte).");
+        }
+
+        // Pehle spaces hatao, phir length check karo (" a " jaisa naam pass na ho)
+        var fullName = dto.FullName.Trim();
+        if (fullName.Length is < 2 or > 100)
+        {
+            return ServiceResult<AuthResponseDto>.Invalid("Full name must be 2 to 100 characters (leading and trailing spaces are not counted).");
+        }
+
         var email = NormalizeEmail(dto.Email);
 
         if (await _users.EmailExistsAsync(email))
@@ -45,14 +59,22 @@ public class AuthService : IAuthService
 
         var user = new User
         {
-            FullName = dto.FullName.Trim(),
+            FullName = fullName,
             Email = email,
             PasswordHash = _passwordHasher.Hash(dto.Password),
             Role = UserRole.User, // koi khud ko Admin register nahi kar sakta
             CreatedAt = DateTime.UtcNow
         };
 
-        await _users.AddAsync(user);
+        try
+        {
+            await _users.AddAsync(user);
+        }
+        catch (DuplicateEmailException)
+        {
+            // Kisi aur ne isi waqt isi email se register kar liya (race condition) -> 409, 500 nahi
+            return ServiceResult<AuthResponseDto>.Conflict("An account with this email already exists.");
+        }
 
         return ServiceResult<AuthResponseDto>.Success(BuildResponse(user));
     }
@@ -62,6 +84,12 @@ public class AuthService : IAuthService
         ArgumentNullException.ThrowIfNull(dto);
         ArgumentException.ThrowIfNullOrWhiteSpace(dto.Email);
         ArgumentException.ThrowIfNullOrEmpty(dto.Password);
+
+        // 72 bytes se lamba password kabhi sahi nahi ho sakta (register par hi reject hota hai)
+        if (!PasswordRules.IsWithinBcryptLimit(dto.Password))
+        {
+            return ServiceResult<AuthResponseDto>.Unauthorized("Invalid email or password.");
+        }
 
         var user = await _users.GetByEmailAsync(NormalizeEmail(dto.Email));
 

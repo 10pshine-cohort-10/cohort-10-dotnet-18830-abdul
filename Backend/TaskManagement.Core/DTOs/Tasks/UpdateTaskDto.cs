@@ -15,8 +15,10 @@ public class UpdateTaskDto
     [StringLength(2000, ErrorMessage = "Description 2000 characters se zyada nahi ho sakti.")]
     public string? Description { get; set; }
 
+    [EnumDataType(typeof(TaskItemStatus), ErrorMessage = "Status must be Pending, InProgress or Completed.")]
     public TaskItemStatus Status { get; set; }
 
+    [EnumDataType(typeof(TaskPriority), ErrorMessage = "Priority must be Low, Medium or High.")]
     public TaskPriority Priority { get; set; }
 
     public DateTime? DueDate { get; set; }

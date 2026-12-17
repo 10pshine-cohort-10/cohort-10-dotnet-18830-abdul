@@ -17,6 +17,9 @@ namespace TaskManagement.Core.Services;
 /// </summary>
 public class TaskService : ITaskService
 {
+    private const int MinTitleLength = 3;
+    private const int MaxTitleLength = 200;
+
     private readonly ITaskRepository _repository;
 
     public TaskService(ITaskRepository repository)
@@ -58,6 +61,13 @@ public class TaskService : ITaskService
         ArgumentNullException.ThrowIfNull(currentUser);
         ArgumentException.ThrowIfNullOrWhiteSpace(dto.Title);
 
+        // Pehle spaces hatao, phir length check karo (" a " jaisa title pass na ho)
+        var title = dto.Title.Trim();
+        if (title.Length is < MinTitleLength or > MaxTitleLength)
+        {
+            return ServiceResult<TaskResponseDto>.Invalid($"Title must be {MinTitleLength} to {MaxTitleLength} characters (leading and trailing spaces are not counted).");
+        }
+
         if (dto.DueDate.HasValue && dto.DueDate.Value.Date < DateTime.UtcNow.Date)
         {
             return ServiceResult<TaskResponseDto>.Invalid("Due date cannot be in the past.");
@@ -83,7 +93,7 @@ public class TaskService : ITaskService
 
         var task = new TaskItem
         {
-            Title = dto.Title.Trim(),
+            Title = title,
             Description = dto.Description?.Trim(),
             Status = dto.Status,
             Priority = dto.Priority,
@@ -107,6 +117,13 @@ public class TaskService : ITaskService
         ArgumentNullException.ThrowIfNull(currentUser);
         ArgumentException.ThrowIfNullOrWhiteSpace(dto.Title);
 
+        // Pehle spaces hatao, phir length check karo (" a " jaisa title pass na ho)
+        var title = dto.Title.Trim();
+        if (title.Length is < MinTitleLength or > MaxTitleLength)
+        {
+            return ServiceResult<TaskResponseDto>.Invalid($"Title must be {MinTitleLength} to {MaxTitleLength} characters (leading and trailing spaces are not counted).");
+        }
+
         var task = await _repository.GetByIdAsync(id);
         if (task is null)
         {
@@ -116,6 +133,14 @@ public class TaskService : ITaskService
         if (!CanAccess(task, currentUser))
         {
             return ServiceResult<TaskResponseDto>.Forbidden("You do not have access to this task.");
+        }
+
+        // Nayi due date past mein nahi ho sakti. Agar date badli hi nahi (task pehle se overdue hai),
+        // to update allowed hai, taake overdue task ka status (jaise Completed) badla ja sake.
+        var dueDateChanged = dto.DueDate != task.DueDate;
+        if (dueDateChanged && dto.DueDate.HasValue && dto.DueDate.Value.Date < DateTime.UtcNow.Date)
+        {
+            return ServiceResult<TaskResponseDto>.Invalid("Due date cannot be in the past.");
         }
 
         var assignedTo = dto.AssignedToUserId;
@@ -135,7 +160,7 @@ public class TaskService : ITaskService
             return ServiceResult<TaskResponseDto>.Invalid(relationError);
         }
 
-        task.Title = dto.Title.Trim();
+        task.Title = title;
         task.Description = dto.Description?.Trim();
         task.Status = dto.Status;
         task.Priority = dto.Priority;
@@ -174,20 +199,17 @@ public class TaskService : ITaskService
     {
         ArgumentNullException.ThrowIfNull(currentUser);
 
-        var visibleTo = VisibleTo(currentUser);
-        var counts = await _repository.GetStatusCountsAsync(visibleTo);
-        var overdue = await _repository.GetOverdueCountAsync(visibleTo, DateTime.UtcNow);
-
-        int CountOf(TaskItemStatus status) => counts.TryGetValue(status, out var value) ? value : 0;
+        // Saare counts ek hi database query se (ek hi snapshot)
+        var counts = await _repository.GetDashboardCountsAsync(VisibleTo(currentUser), DateTime.UtcNow);
 
         return new DashboardSummaryDto
         {
             Scope = currentUser.IsAdmin ? "AllTasks" : "MyTasks",
-            PendingCount = CountOf(TaskItemStatus.Pending),
-            InProgressCount = CountOf(TaskItemStatus.InProgress),
-            CompletedCount = CountOf(TaskItemStatus.Completed),
-            TotalTasks = counts.Values.Sum(),
-            OverdueCount = overdue
+            TotalTasks = counts.Total,
+            PendingCount = counts.Pending,
+            InProgressCount = counts.InProgress,
+            CompletedCount = counts.Completed,
+            OverdueCount = counts.Overdue
         };
     }
 

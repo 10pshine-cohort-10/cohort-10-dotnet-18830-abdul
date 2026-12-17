@@ -15,7 +15,7 @@ public class RegisterDto
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Password is required.")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters.")]
+    [StringLength(72, MinimumLength = 8, ErrorMessage = "Password must be 8 to 72 characters.")]
     [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Password must contain at least one letter and one number.")]
     public string Password { get; set; } = string.Empty;
 

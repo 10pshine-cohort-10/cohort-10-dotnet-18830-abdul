@@ -126,47 +126,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedByUserId");
 
                 b.ToTable("Tasks");
-
-                b.HasData(
-                    new
-                    {
-                        Id = 1,
-                        AssignedToUserId = 2,
-                        CategoryId = 1,
-                        CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                        CreatedByUserId = 1,
-                        Description = "Layered solution banana aur Git initialize karna",
-                        DueDate = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
-                        Priority = "High",
-                        Status = "Completed",
-                        Title = "Setup project structure"
-                    },
-                    new
-                    {
-                        Id = 2,
-                        AssignedToUserId = 2,
-                        CategoryId = 1,
-                        CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                        CreatedByUserId = 1,
-                        Description = "Users, Tasks aur Categories tables",
-                        DueDate = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                        Priority = "High",
-                        Status = "InProgress",
-                        Title = "Design database schema"
-                    },
-                    new
-                    {
-                        Id = 3,
-                        AssignedToUserId = 2,
-                        CategoryId = 3,
-                        CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                        CreatedByUserId = 2,
-                        Description = "Components, props aur state",
-                        DueDate = new DateTime(2026, 12, 25, 0, 0, 0, 0, DateTimeKind.Utc),
-                        Priority = "Medium",
-                        Status = "Pending",
-                        Title = "Learn React basics"
-                    });
             });
 
         modelBuilder.Entity("TaskManagement.Core.Entities.User", b =>
@@ -205,26 +164,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Users");
-
-                b.HasData(
-                    new
-                    {
-                        Id = 1,
-                        CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                        Email = "admin@taskmanager.com",
-                        FullName = "System Admin",
-                        PasswordHash = "$2a$11$ZH5ks8Ju9ol2WCEGAU1l0uHibwFJrAxeoG2TmXWJkSU5l4JlX/Fa.",
-                        Role = "Admin"
-                    },
-                    new
-                    {
-                        Id = 2,
-                        CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                        Email = "user@taskmanager.com",
-                        FullName = "Demo User",
-                        PasswordHash = "$2a$11$zatyWJ097w8NmeST3Hww4.PsjrD1ufmSmknbVTqXvUazVCcFx6TBC",
-                        Role = "User"
-                    });
             });
 
         modelBuilder.Entity("TaskManagement.Core.Entities.TaskItem", b =>

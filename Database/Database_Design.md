@@ -77,7 +77,7 @@ erDiagram
 2. **Enums are stored as strings.** `Status = 'Completed'` is readable in SQL and in reports, and adding a new enum value does not shift numeric meanings.
 3. **Delete behaviour.** Deleting a category or an assigned user keeps the task and clears the link (SET NULL). Deleting a user who created tasks is blocked (NO ACTION), and SQL Server does not allow two cascade paths from `Tasks` to `Users`.
 4. **Indexes.** Indexes on all three foreign keys speed up "my tasks" queries and the dashboard counts. Unique indexes on `Users.Email` and `Categories.Name` enforce business rules at the database level.
-5. **Seed data** (via `HasData`) uses fixed values, so migrations stay stable. Test users: `admin@taskmanager.com` / `Admin@123`, `user@taskmanager.com` / `User@123`.
+5. **Seed data:** the migration seeds only the 3 categories. Demo users (Admin + User) and sample tasks are **never** part of the migration or SQL script. In **Development only**, the API creates them at startup (`DevelopmentDataSeeder`), hashing the passwords at runtime. In other environments, administrator accounts must be created through a private process.
 
 ## Files
 - `TaskManagementDb_Schema.sql`: the full SQL script (tables, keys, indexes, seed data)

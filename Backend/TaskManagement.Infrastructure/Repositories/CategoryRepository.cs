@@ -12,7 +12,7 @@ public class CategoryRepository : ICategoryRepository
 
     public CategoryRepository(AppDbContext context)
     {
-        _context = context;
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
     public Task<List<Category>> GetAllAsync() =>

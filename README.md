@@ -3,7 +3,7 @@
 > **10Pearls .NET Fullstack (.NET + ReactJS)** · Developer: **Abdul Haseeb Qazi**
 > Month 1 scope: **complete backend**, which is **50% of the full project** · Final deadline: **Jan 11, 2027**
 
-A web-based task management system where users organize and track their tasks. This submission contains the complete Month 1 backend: an ASP.NET Core Web API with SQL Server, JWT authentication with Admin/User roles, full task CRUD, Serilog logging, global exception handling, and 52 xUnit tests.
+A web-based task management system where users organize and track their tasks. This submission contains the complete Month 1 backend: an ASP.NET Core Web API with SQL Server, JWT authentication with Admin/User roles, full task CRUD, Serilog logging, global exception handling, and 53 xUnit tests.
 
 ![Month 1 progress](Documentation/images/month1-progress.png)
 
@@ -39,7 +39,7 @@ A web-based task management system where users organize and track their tasks. T
 | Serilog logging: events, errors, user activities | ✅ | Console + daily log file, request logging, activity logs |
 | Entity Framework + SQL database schema | ✅ | EF Core 11, SQL Server, code-first migration, seed data |
 | Global exception handling, logged with Serilog | ✅ | `GlobalExceptionHandler` → ProblemDetails JSON + log entry |
-| Unit tests: controllers, services, data access | ✅ | 52 xUnit tests (Moq + EF Core InMemory) |
+| Unit tests: controllers, services, data access | ✅ | 53 xUnit tests (Moq + EF Core InMemory) |
 | Git version control with branching and merging | ✅ | `main` / `develop` / `feature/*`, `--no-ff` merges |
 | Dashboard task counts (user-specific, all for admin) | ✅ API | `GET /api/dashboard/summary`. UI comes in Month 2 |
 | User profile | ✅ API | `GET /api/users/me`. UI comes in Month 2 |
@@ -76,6 +76,7 @@ Three tables in SQL Server, created by the EF Core migration `InitialCreate`:
 **Design decisions:**
 - **Enums are stored as text** (`'Completed'`, `'High'`, `'Admin'`), so the data is readable in SQL.
 - **Unique indexes** on `Users.Email` and `Categories.Name` enforce the rules at the database level.
+- **No hard-coded accounts:** the migration seeds only categories; demo users are created in Development only.
 - **Delete behaviour:** removing a category or an assigned user keeps the task and clears the link (`SET NULL`). Removing a user who created tasks is blocked (`NO ACTION`).
 - **Passwords** are stored only as BCrypt hashes.
 
@@ -139,7 +140,7 @@ Full request/response examples: [Documentation/API_Reference.md](Documentation/A
 
 ## 🧪 Testing
 
-**52 automated xUnit tests** across all three layers that the assignment asks for (controllers, services, data access), plus middleware and security:
+**53 automated xUnit tests** across all three layers that the assignment asks for (controllers, services, data access), plus middleware and security:
 
 | Test class | Layer | Tests | What it checks |
 |---|---|---|---|
@@ -149,14 +150,16 @@ Full request/response examples: [Documentation/API_Reference.md](Documentation/A
 | `TasksControllerTests` | Controller | 9 | Status codes 200 / 201 / 204 / 400 / 403 / 404 |
 | `AuthControllerTests` | Controller | 4 | 200 / 201 / 401 / 409 responses |
 | `GlobalExceptionHandlerTests` | Middleware | 4 | 500 / 401 / 404 mapping, hiding details in Production |
-| `SecurityTests` | Security | 4 | BCrypt hashing, seeded password, JWT claims |
+| `SecurityTests` | Security | 5 | BCrypt hashing, 72-byte password limit, malformed hashes, JWT claims |
 
 Run them with:
+Run from the `Backend` folder (where the steps above leave you):
 ```powershell
-dotnet test Backend/TaskManagement.slnx
+dotnet test TaskManagement.slnx
 ```
+From the repository root, use `dotnet test Backend/TaskManagement.slnx` instead.
 
-**Latest result (Dec 12, 2026):** ✅ `total: 52, failed: 0, succeeded: 52, skipped: 0, duration: 5.6s`
+**Latest result (Dec 17, 2026):** ✅ `total: 53, failed: 0, succeeded: 53, skipped: 0, duration: 2.6s`
 
 **24 manual API test cases** (TC-01 … TC-24) are in [Testing/Manual_API_Tests.http](Testing/Manual_API_Tests.http). The full test plan with expected results is in [Testing/Test_Plan.md](Testing/Test_Plan.md).
 
@@ -208,15 +211,20 @@ dotnet restore
 # 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
 dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
 
-# 2. Create the database (Development environment so user-secrets are loaded)
+# 2. SQL Server Express only (skip this if you use LocalDB): point the app at your Express instance
+#    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=TaskManagementDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true" --project TaskManagement.API
+
+# 3. Create the database (Development environment so user-secrets are loaded)
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
 
-# 3. Run the API
+# 4. Run the API
 dotnet run --project TaskManagement.API --launch-profile http
 ```
 
 Open **http://localhost:5154/swagger**
+
+> **LocalDB or SQL Server Express?** `appsettings.json` points to LocalDB (`(localdb)\MSSQLLocalDB`) by default, so LocalDB users need no change. If you installed **SQL Server Express** without LocalDB, run the user-secrets command in step 2 before the migration (replace `.\SQLEXPRESS` with your instance name if it differs). The setting stays on your machine and is not committed.
 
 > **JWT signing key:** the key is **not** stored in `appsettings.json`. In development it lives in .NET user-secrets (outside the repository). In production, set the `Jwt__Key` environment variable. The API refuses to start without a key of at least 32 bytes.
 
@@ -225,6 +233,9 @@ Open **http://localhost:5154/swagger**
 |---|---|---|
 | Admin | `admin@taskmanager.com` | `Admin@123` |
 | User | `user@taskmanager.com` | `User@123` |
+
+
+> **Demo accounts exist only in Development.** They are created automatically when the API starts with `ASPNETCORE_ENVIRONMENT=Development` (the default `http` launch profile). They are not in the migration or the SQL script, so they never exist on a server.
 
 **Testing protected endpoints in Swagger:**
 1. `POST /api/auth/login` → **Try it out** → enter a test account → **Execute**
@@ -243,7 +254,7 @@ Month 1 is split into four milestones. Each is weighted by the assignment requir
 | **1. Foundation** | Layered solution (API / Core / Infrastructure), Git repository, branching strategy | 10% | ✅ |
 | **2. Data layer** | Schema design, EF Core `AppDbContext`, migration, seed data | 20% | ✅ |
 | **3. Task API** | CRUD endpoints, DTO validation, filters and search, Swagger UI | 20% | ✅ |
-| **4. Security and quality** | Register/login with JWT, roles, Serilog, global exception handling, 52 xUnit tests, dashboard and profile APIs | 50% | ✅ |
+| **4. Security and quality** | Register/login with JWT, roles, Serilog, global exception handling, 53 xUnit tests, dashboard and profile APIs | 50% | ✅ |
 | | **Month 1 total** | **100%** | **= 50% of the full project** |
 
 The dated history is in the [Progress Report](Documentation/Progress_Report.md) and in the Git commit log.
@@ -274,7 +285,7 @@ Month_1_50_Percent_Submission/
 │   ├── TaskManagement.Core/       Entities · Enums · DTOs · Interfaces · Services · Mappings
 │   └── TaskManagement.Infrastructure/  Data (AppDbContext + Migrations) · Repositories · Security
 ├── Testing/
-│   ├── TaskManagement.Tests/      52 xUnit tests
+│   ├── TaskManagement.Tests/      53 xUnit tests
 │   ├── Test_Plan.md               test plan and results sheet
 │   ├── Manual_API_Tests.http      24 manual API requests
 │   └── Screenshots/

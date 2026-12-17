@@ -73,78 +73,15 @@ public class AppDbContext : DbContext
     }
 
     /// <summary>
-    /// Shuru ka sample data, taake database khaali na ho aur testing aasan ho.
-    /// Values fixed hain (DateTime.UtcNow nahi), warna har migration par EF ko lagega data badal gaya.
+    /// Sirf categories seed hoti hain (inmein koi khatra nahi).
+    /// Demo users aur sample tasks yahan NAHI hain: wo sirf Development mode mein
+    /// DevelopmentDataSeeder banata hai, taake kisi server par Admin@123 jaisa account na bane.
     /// </summary>
     private static void SeedData(ModelBuilder modelBuilder)
     {
-        var seedDate = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-
-        // Test passwords: admin@taskmanager.com = Admin@123, user@taskmanager.com = User@123
-        modelBuilder.Entity<User>().HasData(
-            new User
-            {
-                Id = 1,
-                FullName = "System Admin",
-                Email = "admin@taskmanager.com",
-                PasswordHash = "$2a$11$ZH5ks8Ju9ol2WCEGAU1l0uHibwFJrAxeoG2TmXWJkSU5l4JlX/Fa.",
-                Role = UserRole.Admin,
-                CreatedAt = seedDate
-            },
-            new User
-            {
-                Id = 2,
-                FullName = "Demo User",
-                Email = "user@taskmanager.com",
-                PasswordHash = "$2a$11$zatyWJ097w8NmeST3Hww4.PsjrD1ufmSmknbVTqXvUazVCcFx6TBC",
-                Role = UserRole.User,
-                CreatedAt = seedDate
-            });
-
         modelBuilder.Entity<Category>().HasData(
             new Category { Id = 1, Name = "Work", Description = "Office aur project ke kaam" },
             new Category { Id = 2, Name = "Personal", Description = "Zaati kaam" },
             new Category { Id = 3, Name = "Study", Description = "Parhai aur seekhna" });
-
-        modelBuilder.Entity<TaskItem>().HasData(
-            new TaskItem
-            {
-                Id = 1,
-                Title = "Setup project structure",
-                Description = "Layered solution banana aur Git initialize karna",
-                Status = TaskItemStatus.Completed,
-                Priority = TaskPriority.High,
-                CategoryId = 1,
-                AssignedToUserId = 2,
-                CreatedByUserId = 1,
-                DueDate = new DateTime(2026, 12, 13, 0, 0, 0, DateTimeKind.Utc),
-                CreatedAt = seedDate
-            },
-            new TaskItem
-            {
-                Id = 2,
-                Title = "Design database schema",
-                Description = "Users, Tasks aur Categories tables",
-                Status = TaskItemStatus.InProgress,
-                Priority = TaskPriority.High,
-                CategoryId = 1,
-                AssignedToUserId = 2,
-                CreatedByUserId = 1,
-                DueDate = new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc),
-                CreatedAt = seedDate
-            },
-            new TaskItem
-            {
-                Id = 3,
-                Title = "Learn React basics",
-                Description = "Components, props aur state",
-                Status = TaskItemStatus.Pending,
-                Priority = TaskPriority.Medium,
-                CategoryId = 3,
-                AssignedToUserId = 2,
-                CreatedByUserId = 2,
-                DueDate = new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc),
-                CreatedAt = seedDate
-            });
     }
 }

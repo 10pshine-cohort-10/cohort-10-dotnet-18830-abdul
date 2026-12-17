@@ -1,5 +1,7 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TaskManagement.Core.Entities;
+using TaskManagement.Core.Exceptions;
 using TaskManagement.Core.Interfaces;
 using TaskManagement.Infrastructure.Data;
 
@@ -12,7 +14,7 @@ public class UserRepository : IUserRepository
 
     public UserRepository(AppDbContext context)
     {
-        _context = context;
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
     public Task<User?> GetByIdAsync(int id) =>
@@ -26,9 +28,26 @@ public class UserRepository : IUserRepository
 
     public async Task AddAsync(User user)
     {
+        ArgumentNullException.ThrowIfNull(user);
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsDuplicateEmail(ex))
+        {
+            // Do registrations ek hi waqt par: doosri ko unique email index ne roka.
+            // Sirf isi khaas error ko DuplicateEmailException banate hain; baqi errors waise hi rehte hain.
+            _context.Entry(user).State = EntityState.Detached;
+            throw new DuplicateEmailException("An account with this email already exists.", ex);
+        }
     }
+
+    /// <summary>SQL Server error 2601/2627 = unique index/constraint toota, aur wo bhi Users.Email ka.</summary>
+    private static bool IsDuplicateEmail(DbUpdateException ex) =>
+        ex.InnerException is SqlException { Number: 2601 or 2627 } sqlEx &&
+        sqlEx.Message.Contains("IX_Users_Email", StringComparison.OrdinalIgnoreCase);
 
     public Task<List<User>> GetAllAsync() =>
         _context.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync();

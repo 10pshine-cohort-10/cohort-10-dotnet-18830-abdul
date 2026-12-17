@@ -10,6 +10,7 @@ using TaskManagement.API.Security;
 using TaskManagement.Core.Interfaces;
 using TaskManagement.Core.Services;
 using TaskManagement.Infrastructure;
+using TaskManagement.Infrastructure.Data;
 
 // Serilog ka "bootstrap" logger: app start hone se pehle ke errors bhi log hon
 Log.Logger = new LoggerConfiguration()
@@ -136,6 +137,25 @@ try
     });
 
     var app = builder.Build();
+
+    // Demo accounts + sample tasks SIRF Development mein (production mein kabhi nahi banenge)
+    if (app.Environment.IsDevelopment())
+    {
+        using var scope = app.Services.CreateScope();
+        var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        try
+        {
+            await DevelopmentDataSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+                scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+                seedLogger);
+        }
+        catch (Exception ex)
+        {
+            // Database abhi bana nahi (migration nahi chali) to app phir bhi start ho
+            seedLogger.LogWarning(ex, "Development seeding skipped. Run 'dotnet ef database update' first.");
+        }
+    }
 
     // ---------- Middleware pipeline (har request in steps se guzarti hai, isi tarteeb mein) ----------
     app.UseExceptionHandler();        // sab se pehle: neeche kahin bhi error aaye to yahan pakda jaye

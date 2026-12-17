@@ -200,13 +200,8 @@ public class TaskServiceTests
     [Fact]
     public async Task GetSummary_ForAdmin_ReturnsAllCountsWithScopeAllTasks()
     {
-        _repository.Setup(r => r.GetStatusCountsAsync(null)).ReturnsAsync(new Dictionary<TaskItemStatus, int>
-        {
-            [TaskItemStatus.Pending] = 4,
-            [TaskItemStatus.InProgress] = 2,
-            [TaskItemStatus.Completed] = 1
-        });
-        _repository.Setup(r => r.GetOverdueCountAsync(null, It.IsAny<DateTime>())).ReturnsAsync(3);
+        _repository.Setup(r => r.GetDashboardCountsAsync(null, It.IsAny<DateTime>()))
+            .ReturnsAsync(new TaskCounts(Total: 7, Pending: 4, InProgress: 2, Completed: 1, Overdue: 3));
 
         var summary = await _service.GetSummaryAsync(TestData.Admin);
 
@@ -219,12 +214,10 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task GetSummary_ForRegularUser_UsesOwnTasksAndZeroForMissingStatus()
+    public async Task GetSummary_ForRegularUser_UsesOwnTasksWithScopeMyTasks()
     {
-        _repository.Setup(r => r.GetStatusCountsAsync(2)).ReturnsAsync(new Dictionary<TaskItemStatus, int>
-        {
-            [TaskItemStatus.Pending] = 1
-        });
+        _repository.Setup(r => r.GetDashboardCountsAsync(2, It.IsAny<DateTime>()))
+            .ReturnsAsync(new TaskCounts(Total: 1, Pending: 1, InProgress: 0, Completed: 0, Overdue: 0));
 
         var summary = await _service.GetSummaryAsync(TestData.RegularUser);
 

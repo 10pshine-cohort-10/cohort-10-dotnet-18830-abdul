@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Tasks;
 using TaskManagement.Core.Entities;
 using TaskManagement.Core.Enums;
@@ -17,11 +18,13 @@ public class TaskRepository : ITaskRepository
 
     public TaskRepository(AppDbContext context)
     {
-        _context = context;
+        _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
     public async Task<List<TaskItem>> GetAllAsync(TaskFilterDto filter, int? visibleToUserId)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+
         // Include = related tables bhi saath lao (SQL JOIN)
         IQueryable<TaskItem> query = _context.Tasks
             .AsNoTracking()
@@ -69,18 +72,21 @@ public class TaskRepository : ITaskRepository
 
     public async Task AddAsync(TaskItem task)
     {
+        ArgumentNullException.ThrowIfNull(task);
         _context.Tasks.Add(task);
         await _context.SaveChangesAsync(); // SaveChanges par hi asal INSERT chalta hai
     }
 
     public async Task UpdateAsync(TaskItem task)
     {
+        ArgumentNullException.ThrowIfNull(task);
         _context.Tasks.Update(task);
         await _context.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(TaskItem task)
     {
+        ArgumentNullException.ThrowIfNull(task);
         _context.Tasks.Remove(task);
         await _context.SaveChangesAsync();
     }
@@ -91,20 +97,21 @@ public class TaskRepository : ITaskRepository
     public Task<bool> UserExistsAsync(int userId) =>
         _context.Users.AnyAsync(u => u.Id == userId);
 
-    public async Task<Dictionary<TaskItemStatus, int>> GetStatusCountsAsync(int? visibleToUserId)
+    public async Task<TaskCounts> GetDashboardCountsAsync(int? visibleToUserId, DateTime nowUtc)
     {
-        // SQL: SELECT Status, COUNT(*) FROM Tasks GROUP BY Status
-        var rows = await ApplyVisibility(_context.Tasks.AsNoTracking(), visibleToUserId)
-            .GroupBy(t => t.Status)
-            .Select(g => new { Status = g.Key, Count = g.Count() })
-            .ToListAsync();
+        // EK hi SQL query (GROUP BY ek constant): saare counts ek hi snapshot se aate hain
+        var counts = await ApplyVisibility(_context.Tasks.AsNoTracking(), visibleToUserId)
+            .GroupBy(t => 1)
+            .Select(g => new TaskCounts(
+                g.Count(),
+                g.Count(t => t.Status == TaskItemStatus.Pending),
+                g.Count(t => t.Status == TaskItemStatus.InProgress),
+                g.Count(t => t.Status == TaskItemStatus.Completed),
+                g.Count(t => t.DueDate != null && t.DueDate < nowUtc && t.Status != TaskItemStatus.Completed)))
+            .FirstOrDefaultAsync();
 
-        return rows.ToDictionary(r => r.Status, r => r.Count);
+        return counts ?? TaskCounts.Empty; // koi task na ho to sab 0
     }
-
-    public Task<int> GetOverdueCountAsync(int? visibleToUserId, DateTime nowUtc) =>
-        ApplyVisibility(_context.Tasks.AsNoTracking(), visibleToUserId)
-            .CountAsync(t => t.DueDate != null && t.DueDate < nowUtc && t.Status != TaskItemStatus.Completed);
 
     /// <summary>Regular user ke liye sirf wo tasks jo usay assign hain ya usne banaye.</summary>
     private static IQueryable<TaskItem> ApplyVisibility(IQueryable<TaskItem> query, int? visibleToUserId) =>

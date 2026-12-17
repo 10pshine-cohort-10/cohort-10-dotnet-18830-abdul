@@ -122,14 +122,19 @@ dotnet restore
 # 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
 dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
 
-# 2. Create the database (Development environment so user-secrets are loaded)
+# 2. SQL Server Express only (skip this if you use LocalDB): point the app at your Express instance
+#    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=TaskManagementDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true" --project TaskManagement.API
+
+# 3. Create the database (Development environment so user-secrets are loaded)
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
 
-# 3. Run the API
+# 4. Run the API
 dotnet run --project TaskManagement.API --launch-profile http
 ```
 Then open **http://localhost:5154/swagger**.
+
+> **LocalDB or SQL Server Express?** `appsettings.json` points to LocalDB (`(localdb)\MSSQLLocalDB`) by default, so LocalDB users need no change. If you installed **SQL Server Express** without LocalDB, run the user-secrets command in step 2 before the migration (replace `.\SQLEXPRESS` with your instance name if it differs). The setting stays on your machine and is not committed.
 
 > **JWT signing key:** the key is **not** stored in `appsettings.json`. In development it lives in .NET user-secrets (outside the repository). In production, set the `Jwt__Key` environment variable. The API refuses to start without a key of at least 32 bytes.
 
@@ -140,6 +145,9 @@ Then open **http://localhost:5154/swagger**.
 | Admin | `admin@taskmanager.com` | `Admin@123` |
 | User | `user@taskmanager.com` | `User@123` |
 
+
+> **Demo accounts exist only in Development.** They are created automatically when the API starts with `ASPNETCORE_ENVIRONMENT=Development` (the default `http` launch profile). They are not in the migration or the SQL script, so they never exist on a server.
+
 ### Using Swagger with JWT
 1. `POST /api/auth/login` → **Try it out** → enter a test account → **Execute**
 2. Copy the `token` value from the response
@@ -147,9 +155,11 @@ Then open **http://localhost:5154/swagger**.
 4. All `[Authorize]` endpoints now work
 
 ### Run the unit tests
+Run from the `Backend` folder (where the steps above leave you):
 ```powershell
-dotnet test Backend/TaskManagement.slnx
+dotnet test TaskManagement.slnx
 ```
+From the repository root, use `dotnet test Backend/TaskManagement.slnx` instead.
 
 ---
 
@@ -207,7 +217,7 @@ Full details: [Documentation/API_Reference.md](API_Reference.md)
 | `TasksControllerTests` | Controller | Status codes (200/201/204/400/403/404), current-user mapping |
 | `AuthControllerTests` | Controller | 200/201/401/409 responses |
 | `GlobalExceptionHandlerTests` | Middleware | 500/401/404 mapping, detail hiding in Production |
-| `SecurityTests` | Security | BCrypt hashing, seeded password, JWT claims |
+| `SecurityTests` | Security | BCrypt hashing, 72-byte password limit, malformed hashes, JWT claims |
 
 Manual API test cases: `Backend/TaskManagement.API/TaskManagement.API.http` (TC-01 … TC-24)
 
