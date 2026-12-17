@@ -14,6 +14,7 @@ public class UsersController : ApiControllerBase
 
     public UsersController(IUserService userService)
     {
+        ArgumentNullException.ThrowIfNull(userService);
         _userService = userService;
     }
 

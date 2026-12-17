@@ -12,6 +12,7 @@ public class UserService : IUserService
 
     public UserService(IUserRepository users)
     {
+        ArgumentNullException.ThrowIfNull(users);
         _users = users;
     }
 

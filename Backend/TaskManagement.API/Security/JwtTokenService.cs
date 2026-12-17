@@ -19,11 +19,14 @@ public class JwtTokenService : ITokenService
 
     public JwtTokenService(IOptions<JwtSettings> settings)
     {
-        _settings = settings.Value;
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings.Value ?? throw new ArgumentException("JWT settings are not configured.", nameof(settings));
     }
 
     public AuthToken CreateToken(User user)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
         var expiresAt = DateTime.UtcNow.AddMinutes(_settings.ExpiryMinutes);
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
 

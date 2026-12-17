@@ -15,6 +15,7 @@ public class CategoriesController : ApiControllerBase
 
     public CategoriesController(ICategoryRepository categories)
     {
+        ArgumentNullException.ThrowIfNull(categories);
         _categories = categories;
     }
 

@@ -21,17 +21,23 @@ public class TaskService : ITaskService
 
     public TaskService(ITaskRepository repository)
     {
+        ArgumentNullException.ThrowIfNull(repository);
         _repository = repository;
     }
 
     public async Task<List<TaskResponseDto>> GetAllAsync(TaskFilterDto filter, CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(currentUser);
+
         var tasks = await _repository.GetAllAsync(filter, VisibleTo(currentUser));
         return tasks.Select(t => t.ToDto()).ToList();
     }
 
     public async Task<ServiceResult<TaskResponseDto>> GetByIdAsync(int id, CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(currentUser);
+
         var task = await _repository.GetByIdAsync(id);
         if (task is null)
         {
@@ -48,6 +54,10 @@ public class TaskService : ITaskService
 
     public async Task<ServiceResult<TaskResponseDto>> CreateAsync(CreateTaskDto dto, CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(dto);
+        ArgumentNullException.ThrowIfNull(currentUser);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dto.Title);
+
         if (dto.DueDate.HasValue && dto.DueDate.Value.Date < DateTime.UtcNow.Date)
         {
             return ServiceResult<TaskResponseDto>.Invalid("Due date cannot be in the past.");
@@ -93,6 +103,10 @@ public class TaskService : ITaskService
 
     public async Task<ServiceResult<TaskResponseDto>> UpdateAsync(int id, UpdateTaskDto dto, CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(dto);
+        ArgumentNullException.ThrowIfNull(currentUser);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dto.Title);
+
         var task = await _repository.GetByIdAsync(id);
         if (task is null)
         {
@@ -138,6 +152,8 @@ public class TaskService : ITaskService
 
     public async Task<ServiceResult<bool>> DeleteAsync(int id, CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(currentUser);
+
         var task = await _repository.GetByIdAsync(id);
         if (task is null)
         {
@@ -156,6 +172,8 @@ public class TaskService : ITaskService
 
     public async Task<DashboardSummaryDto> GetSummaryAsync(CurrentUser currentUser)
     {
+        ArgumentNullException.ThrowIfNull(currentUser);
+
         var visibleTo = VisibleTo(currentUser);
         var counts = await _repository.GetStatusCountsAsync(visibleTo);
         var overdue = await _repository.GetOverdueCountAsync(visibleTo, DateTime.UtcNow);

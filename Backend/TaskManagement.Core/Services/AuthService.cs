@@ -20,6 +20,10 @@ public class AuthService : IAuthService
 
     public AuthService(IUserRepository users, IPasswordHasher passwordHasher, ITokenService tokenService)
     {
+        ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(tokenService);
+
         _users = users;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
@@ -27,6 +31,11 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult<AuthResponseDto>> RegisterAsync(RegisterDto dto)
     {
+        ArgumentNullException.ThrowIfNull(dto);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dto.FullName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dto.Email);
+        ArgumentException.ThrowIfNullOrEmpty(dto.Password);
+
         var email = NormalizeEmail(dto.Email);
 
         if (await _users.EmailExistsAsync(email))
@@ -50,6 +59,10 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult<AuthResponseDto>> LoginAsync(LoginDto dto)
     {
+        ArgumentNullException.ThrowIfNull(dto);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dto.Email);
+        ArgumentException.ThrowIfNullOrEmpty(dto.Password);
+
         var user = await _users.GetByEmailAsync(NormalizeEmail(dto.Email));
 
         if (user is null || !_passwordHasher.Verify(dto.Password, user.PasswordHash))

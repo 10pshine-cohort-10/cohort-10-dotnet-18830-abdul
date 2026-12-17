@@ -17,6 +17,7 @@ public class DashboardController : ApiControllerBase
 
     public DashboardController(ITaskService taskService)
     {
+        ArgumentNullException.ThrowIfNull(taskService);
         _taskService = taskService;
     }
 
