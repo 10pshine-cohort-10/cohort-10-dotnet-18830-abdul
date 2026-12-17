@@ -45,9 +45,21 @@ try
     builder.Services.Configure<JwtSettings>(jwtSection);
     var jwtSettings = jwtSection.Get<JwtSettings>()
         ?? throw new InvalidOperationException("'Jwt' section is missing in appsettings.json.");
-    if (jwtSettings.Key.Length < 32)
+    // Signing key kabhi source control mein nahi hoti:
+    //   Development -> dotnet user-secrets set "Jwt:Key" "<random value>" --project TaskManagement.API
+    //   Production  -> environment variable Jwt__Key (ya koi secret store)
+    if (string.IsNullOrWhiteSpace(jwtSettings.Key))
     {
-        throw new InvalidOperationException("Jwt:Key must be at least 32 characters long.");
+        throw new InvalidOperationException(
+            "Jwt:Key is not configured. Development: run 'dotnet user-secrets set \"Jwt:Key\" \"<random value of 32+ characters>\" --project TaskManagement.API'. Production: set the Jwt__Key environment variable.");
+    }
+    if (jwtSettings.Key.StartsWith("DEV-ONLY-", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException("Jwt:Key still uses the old public default value. Configure a new secret key.");
+    }
+    if (Encoding.UTF8.GetByteCount(jwtSettings.Key) < 32)
+    {
+        throw new InvalidOperationException("Jwt:Key must be at least 32 bytes (256 bits) long.");
     }
 
     builder.Services

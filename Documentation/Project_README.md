@@ -119,10 +119,20 @@ Complete_Project/
 ```powershell
 cd Backend
 dotnet restore
+# 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
+dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
+
+# 2. Create the database (Development environment so user-secrets are loaded)
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
+
+# 3. Run the API
 dotnet run --project TaskManagement.API --launch-profile http
 ```
 Then open **http://localhost:5154/swagger**.
+
+> **JWT signing key:** the key is **not** stored in `appsettings.json`. In development it lives in .NET user-secrets (outside the repository). In production, set the `Jwt__Key` environment variable. The API refuses to start without a key of at least 32 bytes.
+
 
 ### Test accounts (seed data)
 | Role | Email | Password |

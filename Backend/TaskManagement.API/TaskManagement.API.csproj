@@ -4,6 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- JWT signing key development mein yahan se aati hai (GitHub par nahi jati) -->
+    <UserSecretsId>7d8a77c8-c2eb-44df-85e6-ae0596ab3451</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

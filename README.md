@@ -106,7 +106,7 @@ Full request/response examples: [Documentation/API_Reference.md](Documentation/A
 ## 🔐 Security: authentication and roles
 
 - **Passwords** are hashed with BCrypt (work factor 11) and never stored or returned in plain text.
-- **JWT tokens** carry the user's id, name, email and role, are signed with HMAC-SHA256, and expire after 60 minutes.
+- **JWT tokens** carry the user's id, name, email and role, are signed with HMAC-SHA256, and expire after 60 minutes. The signing key is kept out of source control (user-secrets / `Jwt__Key` environment variable).
 - **Registration** always creates a `User`. Nobody can register as an Admin.
 - **Login errors** use one generic message ("Invalid email or password."), so attackers can't tell which part was wrong.
 
@@ -205,11 +205,21 @@ These screenshots were taken while each milestone was being built and verified.
 ```powershell
 cd Backend
 dotnet restore
+# 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
+dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
+
+# 2. Create the database (Development environment so user-secrets are loaded)
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
+
+# 3. Run the API
 dotnet run --project TaskManagement.API --launch-profile http
 ```
 
 Open **http://localhost:5154/swagger**
+
+> **JWT signing key:** the key is **not** stored in `appsettings.json`. In development it lives in .NET user-secrets (outside the repository). In production, set the `Jwt__Key` environment variable. The API refuses to start without a key of at least 32 bytes.
+
 
 | Role | Email | Password |
 |---|---|---|
