@@ -23,12 +23,13 @@ public class SecurityTests
     }
 
     [Fact]
-    public void PasswordHasher_VerifiesSeededAdminPassword()
+    public void PasswordHasher_HashFromOneInstance_VerifiesWithAnother()
     {
-        // Database mein seed kiya gaya Admin@123 ka hash
-        const string seededHash = "$2a$11$ZH5ks8Ju9ol2WCEGAU1l0uHibwFJrAxeoG2TmXWJkSU5l4JlX/Fa.";
+        // Hash database mein save hota hai aur baad mein naya hasher object usay verify karta hai
+        var hash = new BCryptPasswordHasher().Hash("Sample-Pass-42");
 
-        Assert.True(new BCryptPasswordHasher().Verify("Admin@123", seededHash));
+        Assert.StartsWith("$2", hash);
+        Assert.True(new BCryptPasswordHasher().Verify("Sample-Pass-42", hash));
     }
 
     [Fact]

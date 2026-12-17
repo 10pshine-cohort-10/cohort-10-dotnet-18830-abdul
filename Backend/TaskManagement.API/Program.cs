@@ -138,16 +138,20 @@ try
 
     var app = builder.Build();
 
-    // Demo accounts + sample tasks SIRF Development mein (production mein kabhi nahi banenge)
+    // Demo accounts + sample tasks SIRF Development mein. Passwords user-secrets (DemoData:*) se aate hain,
+    // code mein nahi. Production wale database par kabhi Development run na chalayein.
     if (app.Environment.IsDevelopment())
     {
         using var scope = app.Services.CreateScope();
         var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
         try
         {
+            var demoOptions = app.Configuration.GetSection(DemoAccountOptions.SectionName).Get<DemoAccountOptions>()
+                ?? new DemoAccountOptions();
             await DevelopmentDataSeeder.SeedAsync(
                 scope.ServiceProvider.GetRequiredService<AppDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+                demoOptions,
                 seedLogger);
         }
         catch (Exception ex)

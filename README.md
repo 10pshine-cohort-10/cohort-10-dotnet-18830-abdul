@@ -211,22 +211,33 @@ dotnet restore
 # 1. One-time: set your own JWT signing key (stored outside the repo in user-secrets)
 dotnet user-secrets set "Jwt:Key" "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" --project TaskManagement.API
 
-# 2. SQL Server Express only: run the command in the "LocalDB or SQL Server Express?" note below (LocalDB users skip it)
+# 2. One-time: choose your OWN demo-account passwords (8+ characters). They stay in user-secrets, never in the repo.
+#    Skip this if you do not want demo accounts; then register your own user via /api/auth/register.
+dotnet user-secrets set "DemoData:AdminPassword" "<choose an admin password>" --project TaskManagement.API
+dotnet user-secrets set "DemoData:UserPassword" "<choose a user password>" --project TaskManagement.API
 
-# 3. Create the database (Development environment so user-secrets are loaded)
+# 3. SQL Server Express only: run the command in the "LocalDB or SQL Server Express?" note below (LocalDB users skip it)
+
+# 4. Create the database (Development environment so user-secrets are loaded)
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet ef database update --project TaskManagement.Infrastructure --startup-project TaskManagement.API
 
-# 4. Run the API
+# 5. Run the API
 dotnet run --project TaskManagement.API --launch-profile http
 ```
 
 Open **http://localhost:5154/swagger**
 
-> **LocalDB or SQL Server Express?** `appsettings.json` points to LocalDB (`(localdb)\MSSQLLocalDB`) by default, so LocalDB users need no change. If you installed **SQL Server Express** without LocalDB, run this from the `Backend` folder **before** step 3 (replace `.\SQLEXPRESS` with your instance name if it differs). The setting stays on your machine and is not committed:
+> **LocalDB or SQL Server Express?** `appsettings.json` points to LocalDB (`(localdb)\MSSQLLocalDB`) by default, so LocalDB users need no change. If you installed **SQL Server Express** without LocalDB, run this from the `Backend` folder **before** step 4 (replace `.\SQLEXPRESS` with your instance name if it differs). The setting stays on your machine and is not committed:
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=TaskManagementDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true" --project TaskManagement.API
+```
+
+To switch back to LocalDB later, remove that override first (otherwise the secret keeps pointing at Express):
+
+```powershell
+dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project TaskManagement.API
 ```
 
 > **JWT signing key:** the key is **not** stored in `appsettings.json`. In development it lives in .NET user-secrets (outside the repository). In production, set the `Jwt__Key` environment variable. The API refuses to start without a key of at least 32 bytes.
@@ -234,13 +245,13 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRE
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@taskmanager.com` | `Admin@123` |
-| User | `user@taskmanager.com` | `User@123` |
+| Admin | `admin@taskmanager.com` | the value you set in `DemoData:AdminPassword` |
+| User | `user@taskmanager.com` | the value you set in `DemoData:UserPassword` |
 
 
-> **Demo accounts are for local development only.** They are created automatically when the API starts with `ASPNETCORE_ENVIRONMENT=Development` (the default `http` launch profile). They are not in the migration or the SQL script, but they **do exist in every database that a Development run has seeded**, and their passwords are public. Therefore:
-> - Production must use a database that no Development run has ever seeded.
-> - If a shared database cannot be avoided, delete `admin@taskmanager.com` and `user@taskmanager.com` (and their sample tasks) before it serves production traffic.
+> **Demo accounts are for local development only.** They are created only when the API starts with `ASPNETCORE_ENVIRONMENT=Development` **and** you have set the `DemoData` passwords in user-secrets. No password is stored in the repository. Each Development run re-creates a demo account if it is missing, so:
+> - **Never run the API in Development against a database that production uses**, for as long as production uses it. Deleting the demo accounts once does not help: the next Development run creates them again.
+> - Production must use its own database, with administrator accounts created through a private process.
 
 **Testing protected endpoints in Swagger:**
 1. `POST /api/auth/login` → **Try it out** → enter a test account → **Execute**

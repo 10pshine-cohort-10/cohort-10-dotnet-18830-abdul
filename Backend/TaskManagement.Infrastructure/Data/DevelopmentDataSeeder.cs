@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using TaskManagement.Core.Common;
 using TaskManagement.Core.Entities;
 using TaskManagement.Core.Enums;
 using TaskManagement.Core.Interfaces;
@@ -9,26 +10,24 @@ namespace TaskManagement.Infrastructure.Data;
 /// <summary>
 /// Demo accounts aur sample tasks SIRF Development run mein banata hai (Program.cs isay
 /// sirf tab call karta hai jab app.Environment.IsDevelopment() ho).
-/// - Migration/seed data mein koi user nahi hai. Lekin jis database mein Development run hua,
-///   us mein ye accounts maujood hote hain, is liye aisa database kabhi production mein use na karein.
-/// - Password ka hash code mein likha hua nahi; run time par IPasswordHasher se banta hai.
-/// - Har account alag check hota hai; sirf jo maujood nahi wahi banta hai. Pehle se registered
-///   account ka password ya role kabhi nahi badalta (koi account promote nahi hota).
-/// - Users aur tasks ek hi transaction mein save hote hain: kuch fail ho to sab rollback,
-///   taake agli startup par dobara koshish ho.
+/// - Source code mein koi password nahi: passwords DemoAccountOptions (user-secrets) se aate hain.
+///   Password set na ho to us ka account banta hi nahi.
+/// - Jo account missing ho, har Development run usay dobara bana deta hai. Is liye kisi bhi database
+///   par jo production use karta hai, Development run kabhi na chalayein.
+/// - Har account alag check hota hai; pehle se maujood account ka password ya role kabhi nahi badalta.
+/// - Users aur tasks ek hi transaction mein save hote hain: kuch fail ho to sab rollback.
 /// </summary>
 public static class DevelopmentDataSeeder
 {
     public const string AdminEmail = "admin@taskmanager.com";
-    public const string AdminPassword = "Admin@123";
     public const string UserEmail = "user@taskmanager.com";
-    public const string UserPassword = "User@123";
 
-    public static async Task SeedAsync(AppDbContext context, IPasswordHasher passwordHasher, ILogger logger,
-        CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(AppDbContext context, IPasswordHasher passwordHasher, DemoAccountOptions options,
+        ILogger logger, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -36,15 +35,14 @@ public static class DevelopmentDataSeeder
         var now = DateTime.UtcNow;
         var createdAccounts = new List<string>();
 
-        // Har account alag dhoondo; sirf jo nahi hai wahi banao
         var admin = await context.Users.FirstOrDefaultAsync(u => u.Email == AdminEmail, cancellationToken);
-        if (admin is null)
+        if (admin is null && IsUsablePassword(options.AdminPassword, "DemoData:AdminPassword", logger))
         {
             admin = new User
             {
                 FullName = "System Admin",
                 Email = AdminEmail,
-                PasswordHash = passwordHasher.Hash(AdminPassword),
+                PasswordHash = passwordHasher.Hash(options.AdminPassword!),
                 Role = UserRole.Admin,
                 CreatedAt = now
             };
@@ -53,13 +51,13 @@ public static class DevelopmentDataSeeder
         }
 
         var demoUser = await context.Users.FirstOrDefaultAsync(u => u.Email == UserEmail, cancellationToken);
-        if (demoUser is null)
+        if (demoUser is null && IsUsablePassword(options.UserPassword, "DemoData:UserPassword", logger))
         {
             demoUser = new User
             {
                 FullName = "Demo User",
                 Email = UserEmail,
-                PasswordHash = passwordHasher.Hash(UserPassword),
+                PasswordHash = passwordHasher.Hash(options.UserPassword!),
                 Role = UserRole.User,
                 CreatedAt = now
             };
@@ -72,12 +70,10 @@ public static class DevelopmentDataSeeder
             await context.SaveChangesAsync(cancellationToken); // Ids milti hain (transaction abhi commit nahi hui)
         }
 
-        // Sample tasks sirf tab jab in accounts ke koi tasks pehle se na hon
-        var hasSampleTasks = await context.Tasks.AnyAsync(
-            t => t.CreatedByUserId == admin.Id || t.CreatedByUserId == demoUser.Id, cancellationToken);
-
+        // Sample tasks sirf tab jab dono demo accounts maujood hon aur un ke koi tasks pehle se na hon
         var createdTasks = 0;
-        if (!hasSampleTasks)
+        if (admin is not null && demoUser is not null &&
+            !await context.Tasks.AnyAsync(t => t.CreatedByUserId == admin.Id || t.CreatedByUserId == demoUser.Id, cancellationToken))
         {
             var work = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Work", cancellationToken);
             var study = await context.Categories.FirstOrDefaultAsync(c => c.Name == "Study", cancellationToken);
@@ -124,14 +120,35 @@ public static class DevelopmentDataSeeder
             createdTasks = 3;
         }
 
-        // Dono saves ek saath pakke; isse pehle exception aaye to transaction khud rollback ho jati hai
         await transaction.CommitAsync(cancellationToken);
 
         if (createdAccounts.Count > 0 || createdTasks > 0)
         {
             logger.LogWarning(
-                "Development demo data created. Accounts: {Accounts}. Sample tasks: {TaskCount}. Never use this database in production.",
+                "Development demo data created. Accounts: {Accounts}. Sample tasks: {TaskCount}. Never run Development against a database that production uses.",
                 createdAccounts.Count > 0 ? string.Join(", ", createdAccounts) : "none (already existed)", createdTasks);
         }
+    }
+
+    /// <summary>Password set hai aur rules (8 characters se kam nahi, 72 bytes se zyada nahi) poore karta hai?</summary>
+    private static bool IsUsablePassword(string? password, string settingName, ILogger logger)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogInformation(
+                "Demo account skipped: {Setting} is not set. Set it with: dotnet user-secrets set \"{Setting}\" \"<your password>\" --project TaskManagement.API",
+                settingName, settingName);
+            return false;
+        }
+
+        if (password.Length < PasswordRules.MinLength || !PasswordRules.IsWithinBcryptLimit(password))
+        {
+            logger.LogWarning(
+                "Demo account skipped: {Setting} must be {Min} characters to {Max} bytes long.",
+                settingName, PasswordRules.MinLength, PasswordRules.MaxBytes);
+            return false;
+        }
+
+        return true;
     }
 }

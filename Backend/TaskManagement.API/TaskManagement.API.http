@@ -7,6 +7,11 @@
 
 @baseUrl = http://localhost:5154
 
+# Demo passwords repo mein nahi hain. Neeche wahi passwords likhein jo aap ne user-secrets mein set kiye
+# (DemoData:AdminPassword aur DemoData:UserPassword). Ye file apne passwords ke saath commit na karein.
+@adminPassword = REPLACE_WITH_YOUR_DEMO_ADMIN_PASSWORD
+@userPassword = REPLACE_WITH_YOUR_DEMO_USER_PASSWORD
+
 # Ye variables neeche wali named requests (adminLogin, userLogin, createTask) ke response se value lete hain.
 # Pehle TC-01, TC-02 aur TC-16 chalayein, phir baqi requests.
 @adminToken = {{adminLogin.response.body.$.token}}
@@ -22,7 +27,7 @@ Content-Type: application/json
 
 {
   "email": "admin@taskmanager.com",
-  "password": "Admin@123"
+  "password": "{{adminPassword}}"
 }
 
 ### TC-02: Demo user login (200 OK + token)
@@ -32,7 +37,7 @@ Content-Type: application/json
 
 {
   "email": "user@taskmanager.com",
-  "password": "User@123"
+  "password": "{{userPassword}}"
 }
 
 ### TC-03: Ghalat password (401 Unauthorized)

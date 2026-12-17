@@ -57,7 +57,7 @@ Rules: name 2–100 chars · valid email · password at least 8 chars with a let
 ### POST /api/auth/login
 Public.
 ```json
-{ "email": "admin@taskmanager.com", "password": "Admin@123" }
+{ "email": "admin@taskmanager.com", "password": "<your DemoData:AdminPassword>" }
 ```
 **200** → `AuthResponse` · **401** `"Invalid email or password."`
 
@@ -127,6 +127,8 @@ Rules: title 3–200 chars · description ≤ 2000 · due date not in the past �
 
 ### PUT /api/tasks/{id}
 Same body, rules and defaults as POST. PUT replaces the whole task, so send every field you want to keep: an omitted `status` becomes `Pending`, an omitted `priority` becomes `Medium` (the same defaults as POST), and omitted optional fields (`description`, `dueDate`, `categoryId`, `assignedToUserId`) are cleared. The only rule that differs is the due date: a **new** due date cannot be in the past, but an **unchanged** due date is accepted even if it has already passed. This lets you update an overdue task (for example, mark it `Completed`) without changing its due date.
+
+**Assignment on PUT:** if `assignedToUserId` is omitted, an **Admin** request leaves the task **unassigned**, but a **regular user** request assigns the task **to that user** (regular users can only assign tasks to themselves). Clients should always send `assignedToUserId` if they want to keep the current assignee.
 **200** → `Task` · **400** · **403** · **404**
 
 ### DELETE /api/tasks/{id}

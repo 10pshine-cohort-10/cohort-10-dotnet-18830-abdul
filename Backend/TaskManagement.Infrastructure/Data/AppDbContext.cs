@@ -75,7 +75,7 @@ public class AppDbContext : DbContext
     /// <summary>
     /// Sirf categories seed hoti hain (inmein koi khatra nahi).
     /// Demo users aur sample tasks yahan NAHI hain: wo sirf Development mode mein
-    /// DevelopmentDataSeeder banata hai, taake kisi server par Admin@123 jaisa account na bane.
+    /// DevelopmentDataSeeder banata hai (passwords user-secrets se), taake schema mein koi hard-coded account na ho.
     /// </summary>
     private static void SeedData(ModelBuilder modelBuilder)
     {
