@@ -12,6 +12,9 @@ public static class PasswordRules
     public const int MinLength = 8;
     public const int MaxBytes = 72;
 
-    public static bool IsWithinBcryptLimit(string password) =>
-        Encoding.UTF8.GetByteCount(password) <= MaxBytes;
+    public static bool IsWithinBcryptLimit(string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+        return Encoding.UTF8.GetByteCount(password) <= MaxBytes;
+    }
 }

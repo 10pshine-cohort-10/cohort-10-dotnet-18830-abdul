@@ -16,10 +16,10 @@ public class UpdateTaskDto
     public string? Description { get; set; }
 
     [EnumDataType(typeof(TaskItemStatus), ErrorMessage = "Status must be Pending, InProgress or Completed.")]
-    public TaskItemStatus Status { get; set; }
+    public TaskItemStatus Status { get; set; } = TaskItemStatus.Pending; // POST jaisa default
 
     [EnumDataType(typeof(TaskPriority), ErrorMessage = "Priority must be Low, Medium or High.")]
-    public TaskPriority Priority { get; set; }
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium; // POST jaisa default
 
     public DateTime? DueDate { get; set; }
 
