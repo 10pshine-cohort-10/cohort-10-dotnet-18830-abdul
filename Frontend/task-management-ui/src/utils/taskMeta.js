@@ -30,6 +30,14 @@ export function todayISO() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/**
+ * Due date ki validation ke liye aaj ki tareekh UTC mein, bilkul backend jaisi
+ * (TaskService: DueDate.Date < DateTime.UtcNow.Date). Dikhane ke liye local tareekh hi rehti hai.
+ */
+export function utcTodayISO() {
+  return new Date().toISOString().slice(0, 10)
+}
+
 /** Backend "2026-12-30T00:00:00" bhejta hai; hamein sirf din chahiye: "2026-12-30". */
 export function dateOnly(value) {
   return value ? String(value).slice(0, 10) : ''

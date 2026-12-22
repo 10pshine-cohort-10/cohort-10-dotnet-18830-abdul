@@ -86,6 +86,36 @@ public class TasksController : ApiControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// Sirf status badalna. PATCH /api/tasks/5/status  body: { "status": "Completed" }
+    /// Baqi fields server par jaisi hain waisi rehti hain.
+    /// </summary>
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType<TaskResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TaskResponseDto>> UpdateStatus(int id, [FromBody] UpdateTaskStatusDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        if (dto.Status is null)
+        {
+            // [ApiController] + [Required] isay pehle hi 400 bana deta hai; ye sirf hifazat ke liye
+            return ValidationProblem("Status is required.");
+        }
+
+        var user = CurrentUser;
+        var result = await _taskService.UpdateStatusAsync(id, dto.Status.Value, user);
+        if (!result.IsSuccess)
+        {
+            return ToErrorResponse(result);
+        }
+
+        _logger.LogInformation("User {UserId} changed status of task {TaskId} to {Status}",
+            user.UserId, id, result.Data!.Status);
+        return Ok(result.Data);
+    }
+
     /// <summary>Task delete karna. DELETE /api/tasks/5</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

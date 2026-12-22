@@ -21,6 +21,7 @@ const MAX_TIMER_MS = 2_147_483_647
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser())
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [expiryCheck, setExpiryCheck] = useState(0) // lambe token ke liye timer dobara lagane ka signal
 
   // Session kahin se bhi badle (login, logout, 401, doosra tab) to UI foran update ho
   useEffect(
@@ -41,10 +42,10 @@ export function AuthProvider({ children }) {
     const delay = Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS)
     const timer = setTimeout(() => {
       if (new Date(getExpiresAt()).getTime() <= Date.now()) clearSession('expired')
-      else setUser(getStoredUser()) // bohat lamba token: timer dobara lagta hai
+      else setExpiryCheck((n) => n + 1) // ~24.8 din se lamba token: agla timer lagao
     }, delay)
     return () => clearTimeout(timer)
-  }, [user])
+  }, [user, expiryCheck])
 
   /**
    * Jawab aane tak agar session badal chuka ho (doosra login, signup ya logout),

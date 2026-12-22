@@ -32,6 +32,12 @@ export async function updateTask(id, task) {
   return data
 }
 
+/** Sirf status badalna: baqi fields server par jaisi hain waisi rehti hain. */
+export async function updateTaskStatus(id, status) {
+  const { data } = await client.patch(`/api/tasks/${id}/status`, { status })
+  return data
+}
+
 export async function deleteTask(id) {
   await client.delete(`/api/tasks/${id}`)
 }

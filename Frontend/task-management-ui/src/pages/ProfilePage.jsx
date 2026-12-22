@@ -1,61 +1,26 @@
-import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMyProfile } from '../api/authApi'
-import { getSessionToken } from '../api/session'
-import { getErrorMessage } from '../api/errors'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import { useAuth } from '../context/useAuth'
+import { useApiData } from '../hooks/useApiData'
 
 /**
- * User Profile screen. Account badle (jaise doosre tab mein naya login) to `key` ki wajah se
- * andar wala hissa naye sire se banta hai, purana data kabhi naye account ke saath nahi dikhta.
+ * User Profile screen: backend se user ki detail (GET /api/users/me) aur Logout button.
+ * useApiData session badalne par khud dobara load karta hai aur purana data/error foran hata deta hai.
  */
 export default function ProfilePage() {
-  const { user } = useAuth()
-  return <ProfileDetails key={user?.id ?? 'signed-out'} />
-}
-
-/** Backend se user ki detail (GET /api/users/me) aur Logout button. */
-function ProfileDetails() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-
-  const [profile, setProfile] = useState(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  // Session badle (doosre tab mein login, logout, expiry) to profile dobara mangwao
-  useEffect(() => {
-    if (!user) return undefined
-    let ignore = false
-    const tokenAtStart = getSessionToken()
-    // Jawab tabhi dikhao jab page khula ho aur session wohi ho jis ne request bheji thi
-    const stillCurrent = () => !ignore && getSessionToken() === tokenAtStart
-
-    getMyProfile()
-      .then((data) => {
-        if (stillCurrent()) setProfile(data)
-      })
-      .catch((err) => {
-        if (stillCurrent()) setError(getErrorMessage(err, 'Could not load your profile.'))
-      })
-      .finally(() => {
-        if (stillCurrent()) setLoading(false)
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [user])
+  const { data: profile, error, loading } = useApiData(getMyProfile, `me:${user?.id}`)
 
   const handleLogout = () => {
     logout()
     navigate('/login', { replace: true })
   }
 
-  if (loading) return <p className="muted">Loading your profile…</p>
   if (error) return <div className="alert alert-error" role="alert">{error}</div>
+  if (loading || !profile) return <p className="muted">Loading your profile…</p>
 
   const isAdmin = profile.role === 'Admin'
 

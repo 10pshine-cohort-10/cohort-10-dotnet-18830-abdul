@@ -7,9 +7,9 @@
  *   aur subscribers (AuthProvider) ko khabar di jati hai. Is tarah sidebar, API calls aur
  *   Profile hamesha ek hi session use karte hain.
  */
-const TOKEN_KEY = 'tm_token'
-const EXPIRES_KEY = 'tm_expires_at'
-const USER_KEY = 'tm_user'
+// Poora session EK record mein: do tabs ki writes mil kar ek account ka token aur doosre ka user na bana dein
+const SESSION_KEY = 'tm_session'
+const LEGACY_KEYS = ['tm_token', 'tm_expires_at', 'tm_user'] // purana format, ab sirf saaf karte hain
 
 const EMPTY = { token: null, expiresAt: null, user: null }
 
@@ -42,13 +42,21 @@ function safeRemove(key) {
   }
 }
 
+function isValidSession(value) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    typeof value.token === 'string' &&
+    typeof value.expiresAt === 'string' &&
+    value.user !== null &&
+    typeof value.user === 'object'
+  )
+}
+
 function readFromStorage() {
-  const token = safeGet(TOKEN_KEY)
-  const expiresAt = safeGet(EXPIRES_KEY)
-  if (!token || !expiresAt) return EMPTY
   try {
-    const user = JSON.parse(safeGet(USER_KEY) ?? 'null')
-    return user ? { token, expiresAt, user } : EMPTY
+    const parsed = JSON.parse(safeGet(SESSION_KEY) ?? 'null')
+    return isValidSession(parsed) ? { token: parsed.token, expiresAt: parsed.expiresAt, user: parsed.user } : EMPTY
   } catch {
     return EMPTY
   }
@@ -66,12 +74,13 @@ function commit(next, reason = null) {
   listeners.forEach((listener) => listener())
 }
 
+LEGACY_KEYS.forEach(safeRemove)
 current = readFromStorage()
 
 // Doosre tab mein login/logout hua to yeh tab bhi usi session par aa jaye
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key === null || [TOKEN_KEY, EXPIRES_KEY, USER_KEY].includes(event.key)) {
+    if (event.key === null || event.key === SESSION_KEY) {
       const next = readFromStorage()
       if (next.token !== current.token) commit(next)
     }
@@ -79,17 +88,13 @@ if (typeof window !== 'undefined') {
 }
 
 export function saveSession({ token, expiresAt, user }) {
-  safeSet(TOKEN_KEY, token)
-  safeSet(EXPIRES_KEY, expiresAt)
-  safeSet(USER_KEY, JSON.stringify(user))
+  safeSet(SESSION_KEY, JSON.stringify({ token, expiresAt, user }))
   commit({ token, expiresAt, user })
 }
 
 /** reason: 'expired' do to Login page "session expired" ka message dikhata hai. */
 export function clearSession(reason = null) {
-  safeRemove(TOKEN_KEY)
-  safeRemove(EXPIRES_KEY)
-  safeRemove(USER_KEY)
+  safeRemove(SESSION_KEY)
   commit(EMPTY, reason)
 }
 

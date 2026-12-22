@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getErrorMessage } from '../api/errors'
-import { deleteTask, getTask, updateTask } from '../api/tasksApi'
+import { deleteTask, getTask, updateTaskStatus } from '../api/tasksApi'
 import Icon from '../components/Icon'
 import { PriorityTag, StatusBadge } from '../components/TaskBadges'
 import { useAuth } from '../context/useAuth'
 import { useApiData } from '../hooks/useApiData'
-import { STATUSES, dateOnly, formatDateTime, formatDueDate, isOverdue } from '../utils/taskMeta'
+import { useSessionVersion } from '../hooks/useSessionVersion'
+import { STATUSES, formatDateTime, formatDueDate, isOverdue } from '../utils/taskMeta'
 
 /** Task Detail: poori maloomat, status jaldi badalna, Edit aur Delete. */
 export default function TaskDetailPage() {
@@ -15,13 +16,20 @@ export default function TaskDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const taskData = useApiData(() => getTask(id), `task:${user?.id}:${id}`)
-  const [override, setOverride] = useState(null) // status badalne ke baad naya task
+  const sessionVersion = useSessionVersion()
+  const taskData = useApiData(() => getTask(id), `task:${id}`)
+  // Status badalne ke baad server ka naya jawab. Sirf isi session + isi task ke liye maana jata hai.
+  const scope = `${sessionVersion}:${id}`
+  const [override, setOverride] = useState(null)
+  const scopeRef = useRef(scope)
+  useEffect(() => {
+    scopeRef.current = scope
+  })
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
-  const task = override?.id === Number(id) ? override : taskData.data
+  const task = override?.scope === scope ? override.task : taskData.data
   const flash = location.state?.flash
 
   if (taskData.error) {
@@ -42,21 +50,15 @@ export default function TaskDetailPage() {
 
   const changeStatus = async (status) => {
     if (status === task.status || busy) return
+    const scopeAtStart = scope
     setBusy(true)
     setActionError('')
     try {
-      const updated = await updateTask(task.id, {
-        title: task.title,
-        description: task.description,
-        status,
-        priority: task.priority,
-        dueDate: dateOnly(task.dueDate) || null,
-        categoryId: task.categoryId,
-        assignedToUserId: isAdmin ? task.assignedToUserId : null,
-      })
-      setOverride(updated)
+      // PATCH sirf status badalta hai: title, assignee, due date server par jaisi hain waisi rehti hain
+      const updated = await updateTaskStatus(task.id, status)
+      if (scopeRef.current === scopeAtStart) setOverride({ scope: scopeAtStart, task: updated })
     } catch (err) {
-      setActionError(getErrorMessage(err, 'Could not update the status.'))
+      if (scopeRef.current === scopeAtStart) setActionError(getErrorMessage(err, 'Could not update the status.'))
     } finally {
       setBusy(false)
     }

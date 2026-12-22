@@ -28,31 +28,52 @@ export default function TasksPage() {
   const categories = useApiData(getCategories, 'categories')
   const users = useApiData(isAdmin ? getUsers : () => Promise.resolve([]), `users:${isAdmin}`)
 
+  /**
+   * Filter badalna hamesha ABHI ke URL se (window.location), taake 300ms baad chalne wala
+   * search timer beech mein chune gaye status/priority filter ko mita na de.
+   */
   const setFilter = (key, value) => {
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (value) next.set(key, value)
-        else next.delete(key)
-        return next
-      },
-      { replace: true },
-    )
+    const next = new URLSearchParams(window.location.search)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
   }
 
   // Search: likhna rukne ke 300ms baad hi request jaye
   const searchTimer = useRef(null)
+  const pendingSearch = useRef(null) // wo search jo timer abhi URL mein dalega
   useEffect(() => () => clearTimeout(searchTimer.current), [])
 
   const handleSearchChange = (event) => {
     const text = event.target.value
     setSearchText(text)
     clearTimeout(searchTimer.current)
-    searchTimer.current = setTimeout(() => setFilter('search', text.trim()), 300)
+    pendingSearch.current = text.trim()
+    searchTimer.current = setTimeout(() => {
+      pendingSearch.current = null
+      setFilter('search', text.trim())
+    }, 300)
   }
+
+  // URL bahar se badle (jaise sidebar ka "Tasks" link) to search box bhi usi ke mutabiq ho
+  const urlSearch = params.get('search') ?? ''
+  const [syncedUrlSearch, setSyncedUrlSearch] = useState(urlSearch)
+  if (urlSearch !== syncedUrlSearch) {
+    setSyncedUrlSearch(urlSearch)
+    if (urlSearch !== searchText.trim()) setSearchText(urlSearch)
+  }
+
+  // ...aur koi purana search timer us naye URL ko wapas na badle
+  useEffect(() => {
+    if (pendingSearch.current !== null && pendingSearch.current !== urlSearch) {
+      clearTimeout(searchTimer.current)
+      pendingSearch.current = null
+    }
+  }, [urlSearch])
 
   const clearFilters = () => {
     clearTimeout(searchTimer.current)
+    pendingSearch.current = null
     setSearchText('')
     setParams({}, { replace: true })
   }
@@ -184,7 +205,7 @@ export default function TasksPage() {
 
       {list.length > 0 && (
         <ul className={`task-list ${tasks.loading ? 'is-updating' : ''}`}>
-          <li className="task-list-head" aria-hidden="true">
+          <li className={`task-list-head ${isAdmin ? 'with-assignee' : ''}`} aria-hidden="true">
             <span />
             <span>Task</span>
             <span>Status</span>

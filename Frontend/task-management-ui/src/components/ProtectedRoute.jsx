@@ -11,7 +11,7 @@ export default function ProtectedRoute() {
 
   if (!isAuthenticated) {
     const loginPath = sessionExpired ? '/login?expired=1' : '/login'
-    return <Navigate to={loginPath} replace state={{ from: location.pathname }} />
+    return <Navigate to={loginPath} replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
   }
 
   return <Outlet />

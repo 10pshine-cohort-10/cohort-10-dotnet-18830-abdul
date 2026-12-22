@@ -12,16 +12,18 @@
 
 | Test class | Layer | Tests |
 |---|---|---|
-| TaskServiceTests | Service (business rules) | 16 |
+| TaskServiceTests | Service (business rules) | 21 |
 | AuthServiceTests | Service (auth) | 5 |
 | TaskRepositoryTests | Data access (EF Core InMemory) | 10 |
-| TasksControllerTests | Controller | 9 |
+| TasksControllerTests | Controller | 10 |
 | AuthControllerTests | Controller | 4 |
 | GlobalExceptionHandlerTests | Middleware | 4 |
 | SecurityTests | BCrypt + JWT | 5 |
-| **Total** | | **53** |
+| **Total** | | **59** |
 
-**Result:** ✅ Passed: **53 / 53** · Failed: 0 · Skipped: 0 · Duration: 2.6 s · Date run: Dec 17, 2026 (after the CodeRabbit review fixes)
+**Result (Month 1):** ✅ Passed: **53 / 53** · Failed: 0 · Skipped: 0 · Duration: 2.6 s · Date run: Dec 17, 2026 (after the CodeRabbit review fixes)
+
+**Result (Month 2, after adding `PATCH /api/tasks/{id}/status` and the keep-assignee rule):** Passed: ___ / 59 · Date run: ___
 *(Paste a screenshot of the `dotnet test` summary: `Testing/Screenshots/unit-tests.png`)*
 
 ---
@@ -56,6 +58,8 @@ Requests are in `Backend/TaskManagement.API/TaskManagement.API.http`. They can a
 | TC-22 | Tasks | Admin deletes the task | 204 | |
 | TC-23 | Dashboard | Summary as Admin and as User | 200, scope `AllTasks` / `MyTasks` | |
 | TC-24 | Categories | List categories | 200, 3 categories | |
+| TC-25 | Tasks | User sends `PATCH /api/tasks/{id}/status` with `Completed` on a task the admin assigned to someone else | 200, status `Completed`, assignee unchanged | |
+| TC-26 | Validation | `PATCH /api/tasks/{id}/status` with an empty body | 400 "Status is required." | |
 
 ---
 

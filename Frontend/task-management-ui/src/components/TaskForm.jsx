@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getCategories, getUsers } from '../api/tasksApi'
 import { useAuth } from '../context/useAuth'
 import { useApiData } from '../hooks/useApiData'
-import { PRIORITIES, STATUSES, dateOnly, todayISO } from '../utils/taskMeta'
+import { PRIORITIES, STATUSES, dateOnly, utcTodayISO } from '../utils/taskMeta'
 
 const TITLE_MIN = 3
 const TITLE_MAX = 200
@@ -33,7 +33,8 @@ function validate(values, originalDueDate) {
   }
   // Purani (pehle se guzri hui) tareekh na badli ho to chalne do, jaise backend karta hai
   const dueChanged = values.dueDate !== originalDueDate
-  if (values.dueDate && dueChanged && values.dueDate < todayISO()) {
+  // Backend jaisa hi din ka hisaab (UTC), taake browser jo tareekh qubool kare wo API bhi kare
+  if (values.dueDate && dueChanged && values.dueDate < utcTodayISO()) {
     errors.dueDate = 'Due date cannot be in the past.'
   }
   return errors
@@ -50,6 +51,8 @@ export default function TaskForm({ task, submitLabel, submittingLabel, cancelTo,
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const originalDueDate = dateOnly(task?.dueDate)
+  // Purani (guzri hui) due date wala task edit ho to wo tareekh input mein ghalat na lage
+  const dueDateMin = originalDueDate && originalDueDate < utcTodayISO() ? originalDueDate : utcTodayISO()
 
   const categories = useApiData(getCategories, 'categories')
   const users = useApiData(isAdmin ? getUsers : () => Promise.resolve([]), `users:${isAdmin}`)
@@ -75,10 +78,15 @@ export default function TaskForm({ task, submitLabel, submittingLabel, cancelTo,
         description: values.description.trim() || null,
         status: values.status,
         priority: values.priority,
-        dueDate: values.dueDate || null,
+        // Din na badla ho to server wali asal qeemat (time ke saath) hi wapas jaye
+        dueDate: values.dueDate === originalDueDate ? (task?.dueDate ?? null) : values.dueDate || null,
         categoryId: values.categoryId ? Number(values.categoryId) : null,
-        // Regular user ke liye backend khud usi ko assign karta hai
-        assignedToUserId: isAdmin && values.assignedToUserId ? Number(values.assignedToUserId) : null,
+        // Admin: form se. Regular user: mojooda assignee waisa hi (naya task ho to backend khud usi ko assign karta hai)
+        assignedToUserId: isAdmin
+          ? values.assignedToUserId
+            ? Number(values.assignedToUserId)
+            : null
+          : (task?.assignedToUserId ?? null),
       })
     } catch (err) {
       setSubmitError(err.message || 'Could not save the task.')
@@ -169,7 +177,7 @@ export default function TaskForm({ task, submitLabel, submittingLabel, cancelTo,
             id="dueDate"
             name="dueDate"
             type="date"
-            min={todayISO()}
+            min={dueDateMin}
             value={values.dueDate}
             onChange={handleChange}
             aria-invalid={Boolean(errors.dueDate)}
@@ -213,7 +221,9 @@ export default function TaskForm({ task, submitLabel, submittingLabel, cancelTo,
           {users.error && <span className="field-error">Users could not be loaded.</span>}
         </div>
       ) : (
-        <p className="field-hint">This task will be assigned to you.</p>
+        <p className="field-hint">
+          {task ? `Assigned to ${task.assignedToUserName ?? 'you'}.` : 'This task will be assigned to you.'}
+        </p>
       )}
 
       <div className="form-actions">

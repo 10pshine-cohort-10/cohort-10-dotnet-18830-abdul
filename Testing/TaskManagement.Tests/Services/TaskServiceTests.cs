@@ -175,6 +175,71 @@ public class TaskServiceTests
     }
 
     [Fact]
+    public async Task Update_ByRegularUserKeepingAdminChosenAssignee_KeepsAssignee()
+    {
+        // User 2 ne task banaya, Admin ne user 5 ko assign kiya. User 2 edit kare to assignee 5 hi rahe.
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        var dto = new UpdateTaskDto { Title = "Edited by creator", Status = TaskItemStatus.InProgress, AssignedToUserId = 5 };
+
+        var result = await _service.UpdateAsync(10, dto, TestData.RegularUser);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, task.AssignedToUserId);
+    }
+
+    [Fact]
+    public async Task Update_ByRegularUserAssigningNewOtherUser_ReturnsForbidden()
+    {
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 2);
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        var dto = new UpdateTaskDto { Title = "Reassign attempt", AssignedToUserId = 5 };
+
+        var result = await _service.UpdateAsync(10, dto, TestData.RegularUser);
+
+        Assert.Equal(ServiceErrorType.Forbidden, result.ErrorType);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ByCreator_ChangesOnlyStatusAndKeepsAssignee()
+    {
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
+        var originalTitle = task.Title;
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+
+        var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.RegularUser);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TaskItemStatus.Completed, task.Status);
+        Assert.Equal(5, task.AssignedToUserId);
+        Assert.Equal(originalTitle, task.Title);
+        Assert.NotNull(task.UpdatedAt);
+        _repository.Verify(r => r.UpdateAsync(task), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ByUninvolvedUser_ReturnsForbidden()
+    {
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(TestData.Task(10, createdBy: 1, assignedTo: 2));
+
+        var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.OtherUser);
+
+        Assert.Equal(ServiceErrorType.Forbidden, result.ErrorType);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WhenTaskDoesNotExist_ReturnsNotFound()
+    {
+        _repository.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((TaskItem?)null);
+
+        var result = await _service.UpdateStatusAsync(99, TaskItemStatus.Completed, TestData.Admin);
+
+        Assert.Equal(ServiceErrorType.NotFound, result.ErrorType);
+    }
+
+    [Fact]
     public async Task Delete_ByUserWhoDidNotCreateTask_ReturnsForbidden()
     {
         _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(TestData.Task(10, createdBy: 1, assignedTo: 2));

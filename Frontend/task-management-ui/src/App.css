@@ -1150,6 +1150,11 @@
   color: var(--danger);
 }
 
+.task-list {
+  /* List apni chaurai dekh kar compact hoti hai (sidebar ke saath bhi kabhi bahar nahi nikalti) */
+  container-type: inline-size;
+}
+
 .next-list,
 .task-list {
   list-style: none;
@@ -1276,7 +1281,7 @@
 }
 
 .task-row.with-assignee,
-.task-list-head:has(span:nth-child(6)) {
+.task-list-head.with-assignee {
   grid-template-columns: 16px minmax(0, 1fr) 8rem 6.5rem 8.5rem 9rem;
 }
 
@@ -1545,32 +1550,6 @@
     justify-self: start;
   }
 
-  .task-list-head {
-    display: none;
-  }
-
-  .task-row,
-  .task-row.with-assignee {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.55rem 0.9rem;
-  }
-
-  .task-row-main {
-    flex: 1 1 calc(100% - 2rem);
-  }
-
-  .task-row > :nth-child(3) {
-    margin-left: calc(16px + 0.9rem);
-  }
-
-  .task-row .assignee {
-    flex-basis: 100%;
-    margin-left: calc(16px + 0.9rem);
-    color: var(--muted);
-  }
-
   .detail-body {
     grid-template-columns: 1fr;
   }
@@ -1613,5 +1592,55 @@
 
   .filters select {
     min-width: 0;
+  }
+}
+
+/* ---------- Task list: compact rows jab jagah kam ho ----------
+   Admin (6 columns) ko title ke liye jagah chhod kar ~860px chahiye, user (5 columns) ko ~680px. */
+@container (max-width: 860px) {
+  .task-list-head.with-assignee {
+    display: none;
+  }
+
+  .task-row.with-assignee {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.9rem;
+  }
+
+  .task-row.with-assignee .task-row-main {
+    flex: 1 1 calc(100% - 2rem);
+  }
+
+  .task-row.with-assignee > :nth-child(3),
+  .task-row.with-assignee .assignee {
+    margin-left: calc(16px + 0.9rem);
+  }
+
+  .task-row.with-assignee .assignee {
+    flex-basis: 100%;
+    color: var(--muted);
+  }
+}
+
+@container (max-width: 680px) {
+  .task-list-head {
+    display: none;
+  }
+
+  .task-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.9rem;
+  }
+
+  .task-row-main {
+    flex: 1 1 calc(100% - 2rem);
+  }
+
+  .task-row > :nth-child(3) {
+    margin-left: calc(16px + 0.9rem);
   }
 }
