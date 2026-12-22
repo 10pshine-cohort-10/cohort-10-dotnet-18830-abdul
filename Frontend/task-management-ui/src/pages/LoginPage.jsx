@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../api/errors'
+import AuthLayout from '../components/AuthLayout'
+import PasswordInput from '../components/PasswordInput'
 import { useAuth } from '../context/useAuth'
 
 /** Log In screen: email + password, kamyabi par Dashboard (ya jis page se aaye the) par redirect. */
@@ -42,10 +44,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Log In</h1>
-        <p className="muted">Welcome back! Sign in to manage your tasks.</p>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <h1>Log in</h1>
+        <p className="muted">Welcome back. Your tasks are where you left them.</p>
 
         {searchParams.get('expired') && !error && (
           <div className="alert alert-info">Your session has expired. Please log in again.</div>
@@ -63,22 +65,22 @@ export default function LoginPage() {
         />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Logging in…' : 'Log In'}
+          {submitting && <span className="spinner" aria-hidden="true" />}
+          {submitting ? 'Logging in…' : 'Log in'}
         </button>
 
         <p className="auth-switch">
           New here? <Link to="/signup">Create an account</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

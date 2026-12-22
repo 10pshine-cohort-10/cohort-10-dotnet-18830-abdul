@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '../api/errors'
+import AuthLayout from '../components/AuthLayout'
+import Icon from '../components/Icon'
+import PasswordInput from '../components/PasswordInput'
 import { useAuth } from '../context/useAuth'
 
 const EMPTY_FORM = { fullName: '', email: '', password: '', confirmPassword: '' }
@@ -10,6 +13,13 @@ const MAX_PASSWORD_BYTES = 72
  * Browser mein wahi rules check karte hain jo backend (RegisterDto) mein hain,
  * taake user ko foran pata chale. Backend phir bhi khud dobara check karta hai.
  */
+/** Password ke rules, jo sign up form par live tick hote hain. */
+const PASSWORD_RULES = [
+  { label: 'At least 8 characters', test: (pw) => pw.length >= 8 },
+  { label: 'A letter', test: (pw) => /[A-Za-z]/.test(pw) },
+  { label: 'A number', test: (pw) => /\d/.test(pw) },
+]
+
 function validate(form) {
   const errors = {}
   const name = form.fullName.trim()
@@ -64,43 +74,67 @@ export default function SignupPage() {
     }
   }
 
-  const field = (name, label, type, autoComplete) => (
-    <>
-      <label htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        value={form[name]}
-        onChange={handleChange}
-        aria-invalid={Boolean(fieldErrors[name])}
-      />
-      {fieldErrors[name] && <span className="field-error">{fieldErrors[name]}</span>}
-    </>
+  const field = (name, label, type, autoComplete, extra) => {
+    const InputTag = type === 'password' ? PasswordInput : 'input'
+    return (
+      <>
+        <label htmlFor={name}>{label}</label>
+        <InputTag
+          id={name}
+          name={name}
+          type={type === 'password' ? undefined : type}
+          autoComplete={autoComplete}
+          value={form[name]}
+          onChange={handleChange}
+          aria-invalid={Boolean(fieldErrors[name])}
+          aria-describedby={fieldErrors[name] ? `${name}-error` : undefined}
+        />
+        {fieldErrors[name] && (
+          <span className="field-error" id={`${name}-error`}>
+            {fieldErrors[name]}
+          </span>
+        )}
+        {extra}
+      </>
+    )
+  }
+
+  const passwordChecklist = (
+    <ul className="pw-rules" aria-label="Password requirements">
+      {PASSWORD_RULES.map((rule) => {
+        const met = rule.test(form.password)
+        return (
+          <li key={rule.label} className={met ? 'met' : undefined}>
+            <span className="pw-rule-dot">{met && <Icon name="check" size={12} />}</span>
+            {rule.label}
+          </li>
+        )
+      })}
+    </ul>
   )
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Sign Up</h1>
-        <p className="muted">Create an account to start organizing your tasks.</p>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <h1>Create your account</h1>
+        <p className="muted">It takes a minute. You can start adding tasks right after.</p>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}
 
         {field('fullName', 'Full name', 'text', 'name')}
         {field('email', 'Email', 'email', 'email')}
-        {field('password', 'Password', 'password', 'new-password')}
+        {field('password', 'Password', 'password', 'new-password', passwordChecklist)}
         {field('confirmPassword', 'Confirm password', 'password', 'new-password')}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Creating account…' : 'Sign Up'}
+          {submitting && <span className="spinner" aria-hidden="true" />}
+          {submitting ? 'Creating account…' : 'Create account'}
         </button>
 
         <p className="auth-switch">
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }
