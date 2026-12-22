@@ -1,0 +1,74 @@
+/* Base: rang, fonts aur buniyadi elements ("planner + highlighter" design) */
+:root {
+  --ink: #172036;
+  --ink-soft: #2a3550;
+  --paper: #f6f8fc;
+  --surface: #ffffff;
+  --rule: #d9e2f1;
+  --text: #1c2437;
+  --muted: #5d6881;
+  --cobalt: #3346d3;
+  --cobalt-dark: #2535b0;
+  --highlight: #ffd84d;
+  --done: #1e9e6a;
+  --danger: #c8333f;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+a {
+  color: var(--cobalt);
+  text-underline-offset: 3px;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
