@@ -1,34 +1,75 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as authApi from '../api/authApi'
-import { clearSession, getStoredUser, saveSession } from '../api/session'
+import {
+  clearSession,
+  getEndReason,
+  getExpiresAt,
+  getSessionVersion,
+  getStoredUser,
+  saveSession,
+  subscribe,
+} from '../api/session'
 import { AuthContext } from './authContext'
+
+// setTimeout ki sab se bari qeemat (~24.8 din)
+const MAX_TIMER_MS = 2_147_483_647
 
 /**
  * Poori app ko batata hai: kaun login hai, Admin hai ya nahi, aur login/register/logout ke functions.
- * Page refresh par bhi login yaad rehta hai (localStorage), jab tak token expire na ho.
+ * Session ki asal maloomat api/session.js mein hai; yeh provider us ki har tabdeeli sunta hai.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser())
+  const [sessionExpired, setSessionExpired] = useState(false)
 
-  const startSession = useCallback((authResponse) => {
+  // Session kahin se bhi badle (login, logout, 401, doosra tab) to UI foran update ho
+  useEffect(
+    () =>
+      subscribe(() => {
+        setUser(getStoredUser())
+        setSessionExpired(getEndReason() === 'expired')
+      }),
+    [],
+  )
+
+  // Token ka waqt khatam hote hi khud logout, chahe koi request na ho
+  useEffect(() => {
+    if (!user) return undefined
+    const expiresAt = new Date(getExpiresAt()).getTime()
+    if (Number.isNaN(expiresAt)) return undefined
+
+    const delay = Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS)
+    const timer = setTimeout(() => {
+      if (new Date(getExpiresAt()).getTime() <= Date.now()) clearSession('expired')
+      else setUser(getStoredUser()) // bohat lamba token: timer dobara lagta hai
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [user])
+
+  /**
+   * Jawab aane tak agar session badal chuka ho (doosra login, signup ya logout),
+   * to yeh purana jawab naye session ko nahi badalta. Us surat mein null milta hai.
+   */
+  const startSessionIfCurrent = useCallback(async (request) => {
+    const versionAtStart = getSessionVersion()
+    const authResponse = await request()
+    if (getSessionVersion() !== versionAtStart) return null
     saveSession(authResponse)
-    setUser(authResponse.user)
     return authResponse.user
   }, [])
 
   const login = useCallback(
-    async (email, password) => startSession(await authApi.login(email, password)),
-    [startSession],
+    (email, password) => startSessionIfCurrent(() => authApi.login(email, password)),
+    [startSessionIfCurrent],
   )
 
   const register = useCallback(
-    async (form) => startSession(await authApi.register(form)),
-    [startSession],
+    (form) => startSessionIfCurrent(() => authApi.register(form)),
+    [startSessionIfCurrent],
   )
 
   const logout = useCallback(() => {
     clearSession()
-    setUser(null)
   }, [])
 
   const value = useMemo(
@@ -36,11 +77,12 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: user !== null,
       isAdmin: user?.role === 'Admin',
+      sessionExpired,
       login,
       register,
       logout,
     }),
-    [user, login, register, logout],
+    [user, sessionExpired, login, register, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

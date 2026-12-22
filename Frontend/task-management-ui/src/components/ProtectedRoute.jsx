@@ -6,11 +6,12 @@ import { useAuth } from '../context/useAuth'
  * aur yaad rakho ke user kahan jana chahta tha (login ke baad wahin wapas).
  */
 export default function ProtectedRoute() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, sessionExpired } = useAuth()
   const location = useLocation()
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    const loginPath = sessionExpired ? '/login?expired=1' : '/login'
+    return <Navigate to={loginPath} replace state={{ from: location.pathname }} />
   }
 
   return <Outlet />

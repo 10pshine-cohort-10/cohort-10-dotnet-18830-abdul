@@ -65,8 +65,9 @@ export default function SignupPage() {
 
     setSubmitting(true)
     try {
-      await register({ ...form, fullName: form.fullName.trim(), email: form.email.trim() })
-      navigate('/dashboard', { replace: true })
+      // null = is dauran koi aur session shuru/khatam ho chuka tha, to yeh jawab chhod do
+      const signedIn = await register({ ...form, fullName: form.fullName.trim(), email: form.email.trim() })
+      if (signedIn) navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(getErrorMessage(err, 'Registration failed.'))
     } finally {

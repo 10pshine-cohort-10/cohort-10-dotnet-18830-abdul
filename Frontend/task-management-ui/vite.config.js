@@ -8,4 +8,9 @@ export default defineConfig({
     port: 5173, // backend ke CORS mein yahi port allow hai
     strictPort: true,
   },
+  // "npm run preview" bhi isi port par, taake backend ka CORS (5173) dono ke liye kaam kare
+  preview: {
+    port: 5173,
+    strictPort: true,
+  },
 })

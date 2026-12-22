@@ -757,8 +757,13 @@
   box-shadow: inset 0 5px 0 var(--ink);
 }
 
+.profile-header > div {
+  min-width: 0;
+}
+
 .profile-card .profile-header h2 {
   font-size: 1.6rem;
+  overflow-wrap: anywhere;
 }
 
 .profile-card .profile-details {

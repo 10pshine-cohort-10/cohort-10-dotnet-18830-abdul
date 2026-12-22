@@ -1,38 +1,53 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMyProfile } from '../api/authApi'
+import { getSessionToken } from '../api/session'
 import { getErrorMessage } from '../api/errors'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import { useAuth } from '../context/useAuth'
 
-/** User Profile screen: backend se user ki detail (GET /api/users/me) aur Logout button. */
+/**
+ * User Profile screen. Account badle (jaise doosre tab mein naya login) to `key` ki wajah se
+ * andar wala hissa naye sire se banta hai, purana data kabhi naye account ke saath nahi dikhta.
+ */
 export default function ProfilePage() {
-  const { logout } = useAuth()
+  const { user } = useAuth()
+  return <ProfileDetails key={user?.id ?? 'signed-out'} />
+}
+
+/** Backend se user ki detail (GET /api/users/me) aur Logout button. */
+function ProfileDetails() {
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
 
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
+  // Session badle (doosre tab mein login, logout, expiry) to profile dobara mangwao
   useEffect(() => {
-    let ignore = false // page band ho jaye to purana jawab state mein na jaye
+    if (!user) return undefined
+    let ignore = false
+    const tokenAtStart = getSessionToken()
+    // Jawab tabhi dikhao jab page khula ho aur session wohi ho jis ne request bheji thi
+    const stillCurrent = () => !ignore && getSessionToken() === tokenAtStart
 
     getMyProfile()
       .then((data) => {
-        if (!ignore) setProfile(data)
+        if (stillCurrent()) setProfile(data)
       })
       .catch((err) => {
-        if (!ignore) setError(getErrorMessage(err, 'Could not load your profile.'))
+        if (stillCurrent()) setError(getErrorMessage(err, 'Could not load your profile.'))
       })
       .finally(() => {
-        if (!ignore) setLoading(false)
+        if (stillCurrent()) setLoading(false)
       })
 
     return () => {
       ignore = true
     }
-  }, [])
+  }, [user])
 
   const handleLogout = () => {
     logout()

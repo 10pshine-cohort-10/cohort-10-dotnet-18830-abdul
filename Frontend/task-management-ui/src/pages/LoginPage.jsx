@@ -34,8 +34,9 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      await login(email.trim(), password)
-      navigate(redirectTo, { replace: true })
+      // null = is dauran koi aur session shuru/khatam ho chuka tha, to yeh jawab chhod do
+      const signedIn = await login(email.trim(), password)
+      if (signedIn) navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(getErrorMessage(err, 'Login failed.'))
     } finally {
