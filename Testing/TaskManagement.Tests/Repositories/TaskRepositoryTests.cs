@@ -15,14 +15,15 @@ public class TaskRepositoryTests : IDisposable
 {
     private readonly AppDbContext _context;
     private readonly TaskRepository _repository;
+    private readonly DbContextOptions<AppDbContext> _options;
 
     public TaskRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        _options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase($"TasksDb_{Guid.NewGuid()}")
             .Options;
 
-        _context = new AppDbContext(options);
+        _context = new AppDbContext(_options);
         _repository = new TaskRepository(_context);
         SeedTestData();
     }
@@ -47,6 +48,43 @@ public class TaskRepositoryTests : IDisposable
 
         _context.SaveChanges();
         _context.ChangeTracker.Clear(); // tests ko fresh data database se padhna chahiye
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WritesOnlyStatusAndKeepsConcurrentChanges()
+    {
+        // Request A task load karta hai (jaise service access check ke liye karti hai)
+        var loaded = await _repository.GetByIdAsync(1);
+        Assert.NotNull(loaded);
+
+        // Beech mein doosri request (alag DbContext) title aur assignee badal deti hai
+        await using (var other = new AppDbContext(_options))
+        {
+            var task = await other.Tasks.FirstAsync(t => t.Id == 1);
+            task.Title = "Changed by someone else";
+            task.AssignedToUserId = 3;
+            await other.SaveChangesAsync();
+        }
+
+        // Ab request A sirf status badalti hai
+        var updatedAt = DateTime.UtcNow;
+        var saved = await _repository.UpdateStatusAsync(1, TaskItemStatus.Completed, updatedAt);
+
+        Assert.True(saved);
+        await using var check = new AppDbContext(_options);
+        var row = await check.Tasks.AsNoTracking().FirstAsync(t => t.Id == 1);
+        Assert.Equal(TaskItemStatus.Completed, row.Status);
+        Assert.Equal(updatedAt, row.UpdatedAt);
+        Assert.Equal("Changed by someone else", row.Title); // purani qeemat ne overwrite nahi kiya
+        Assert.Equal(3, row.AssignedToUserId);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WhenTaskDoesNotExist_ReturnsFalse()
+    {
+        var saved = await _repository.UpdateStatusAsync(999, TaskItemStatus.Completed, DateTime.UtcNow);
+
+        Assert.False(saved);
     }
 
     [Fact]

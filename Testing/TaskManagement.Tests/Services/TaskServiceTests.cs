@@ -202,20 +202,19 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task UpdateStatus_ByCreator_ChangesOnlyStatusAndKeepsAssignee()
+    public async Task UpdateStatus_ByCreator_UsesStatusOnlyRepositoryWrite()
     {
+        // User 2 ne task banaya, Admin ne user 5 ko assign kiya. Status badalne se assignee na badle.
         var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
-        var originalTitle = task.Title;
         _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        _repository.Setup(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>())).ReturnsAsync(true);
 
         var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.RegularUser);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TaskItemStatus.Completed, task.Status);
         Assert.Equal(5, task.AssignedToUserId);
-        Assert.Equal(originalTitle, task.Title);
-        Assert.NotNull(task.UpdatedAt);
-        _repository.Verify(r => r.UpdateAsync(task), Times.Once);
+        _repository.Verify(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>()), Times.Once);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never); // poori row kabhi nahi likhi
     }
 
     [Fact]
@@ -226,7 +225,7 @@ public class TaskServiceTests
         var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.OtherUser);
 
         Assert.Equal(ServiceErrorType.Forbidden, result.ErrorType);
-        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never);
+        _repository.Verify(r => r.UpdateStatusAsync(It.IsAny<int>(), It.IsAny<TaskItemStatus>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Fact]

@@ -203,9 +203,12 @@ public class TaskService : ITaskService
             return ServiceResult<TaskResponseDto>.Forbidden("You do not have access to this task.");
         }
 
-        task.Status = status;
-        task.UpdatedAt = DateTime.UtcNow;
-        await _repository.UpdateAsync(task);
+        // Repository sirf Status aur UpdatedAt columns likhta hai, baqi row ko nahi chhedta
+        var saved = await _repository.UpdateStatusAsync(id, status, DateTime.UtcNow);
+        if (!saved)
+        {
+            return ServiceResult<TaskResponseDto>.NotFound($"Task with id {id} not found.");
+        }
 
         var updated = await _repository.GetByIdAsync(id);
         return ServiceResult<TaskResponseDto>.Success((updated ?? task).ToDto());
