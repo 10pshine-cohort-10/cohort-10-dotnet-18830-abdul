@@ -207,11 +207,20 @@ public class TaskServiceTests
         // User 2 ne task banaya, Admin ne user 5 ko assign kiya. Status badalne se assignee na badle.
         var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
         _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
-        _repository.Setup(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>())).ReturnsAsync(true);
+        // Mock bhi asal repository ki tarah status likhta hai, taake lautaya gaya DTO check ho sake
+        _repository.Setup(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>()))
+            .Callback<int, TaskItemStatus, DateTime>((_, status, updatedAt) =>
+            {
+                task.Status = status;
+                task.UpdatedAt = updatedAt;
+            })
+            .ReturnsAsync(true);
 
         var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.RegularUser);
 
         Assert.True(result.IsSuccess);
+        Assert.Equal(TaskItemStatus.Completed, result.Data!.Status);
+        Assert.Equal(5, result.Data.AssignedToUserId);
         Assert.Equal(5, task.AssignedToUserId);
         _repository.Verify(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>()), Times.Once);
         _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never); // poori row kabhi nahi likhi

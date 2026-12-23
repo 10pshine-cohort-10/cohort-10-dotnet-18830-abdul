@@ -14,16 +14,16 @@
 |---|---|---|
 | TaskServiceTests | Service (business rules) | 21 |
 | AuthServiceTests | Service (auth) | 5 |
-| TaskRepositoryTests | Data access (EF Core InMemory) | 12 |
+| TaskRepositoryTests | Data access (EF Core InMemory) | 13 |
 | TasksControllerTests | Controller | 10 |
 | AuthControllerTests | Controller | 4 |
 | GlobalExceptionHandlerTests | Middleware | 4 |
 | SecurityTests | BCrypt + JWT | 5 |
-| **Total** | | **61** |
+| **Total** | | **62** |
 
 **Result (Month 1):** ✅ Passed: **53 / 53** · Failed: 0 · Skipped: 0 · Duration: 2.6 s · Date run: Dec 17, 2026 (after the CodeRabbit review fixes)
 
-**Result (Month 2, after adding `PATCH /api/tasks/{id}/status` and the keep-assignee rule):** Passed: ___ / 61 · Date run: ___
+**Result (Month 2, after adding `PATCH /api/tasks/{id}/status` and the keep-assignee rule):** Passed: ___ / 62 · Date run: ___
 *(Paste a screenshot of the `dotnet test` summary: `Testing/Screenshots/unit-tests.png`)*
 
 ---

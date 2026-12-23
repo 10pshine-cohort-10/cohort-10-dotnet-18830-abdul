@@ -80,6 +80,25 @@ public class TaskRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateStatus_WhenTaskIsDeletedAfterLoading_ReturnsFalse()
+    {
+        // Service ne task load kiya (is context mein tracked)...
+        var loaded = await _repository.GetByIdAsync(1);
+        Assert.NotNull(loaded);
+
+        // ...phir doosri request ne use delete kar diya
+        await using (var other = new AppDbContext(_options))
+        {
+            other.Tasks.Remove(await other.Tasks.FirstAsync(t => t.Id == 1));
+            await other.SaveChangesAsync();
+        }
+
+        var saved = await _repository.UpdateStatusAsync(1, TaskItemStatus.Completed, DateTime.UtcNow);
+
+        Assert.False(saved); // 500 error nahi, balke "nahi mila" (service 404 deti hai)
+    }
+
+    [Fact]
     public async Task UpdateStatus_WhenTaskDoesNotExist_ReturnsFalse()
     {
         var saved = await _repository.UpdateStatusAsync(999, TaskItemStatus.Completed, DateTime.UtcNow);

@@ -107,7 +107,22 @@ public class TaskRepository : ITaskRepository
         entry.Property(t => t.UpdatedAt).CurrentValue = updatedAtUtc;
         entry.Property(t => t.UpdatedAt).IsModified = true;
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Load karne ke baad kisi aur request ne task delete kar diya: UPDATE ne koi row nahi badli.
+            // Sirf isi soorat ko "nahi mila" (false) maante hain; koi aur database masla upar jata hai.
+            entry.State = EntityState.Detached;
+            if (!await _context.Tasks.AsNoTracking().AnyAsync(t => t.Id == id))
+            {
+                return false;
+            }
+
+            throw;
+        }
 
         // Response mein database ki taaza qeematein aayen (agar beech mein kisi ne title waghera badla ho)
         await entry.ReloadAsync();
