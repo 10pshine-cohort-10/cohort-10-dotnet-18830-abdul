@@ -175,6 +175,79 @@ public class TaskServiceTests
     }
 
     [Fact]
+    public async Task Update_ByRegularUserKeepingAdminChosenAssignee_KeepsAssignee()
+    {
+        // User 2 ne task banaya, Admin ne user 5 ko assign kiya. User 2 edit kare to assignee 5 hi rahe.
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        var dto = new UpdateTaskDto { Title = "Edited by creator", Status = TaskItemStatus.InProgress, AssignedToUserId = 5 };
+
+        var result = await _service.UpdateAsync(10, dto, TestData.RegularUser);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, task.AssignedToUserId);
+    }
+
+    [Fact]
+    public async Task Update_ByRegularUserAssigningNewOtherUser_ReturnsForbidden()
+    {
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 2);
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        var dto = new UpdateTaskDto { Title = "Reassign attempt", AssignedToUserId = 5 };
+
+        var result = await _service.UpdateAsync(10, dto, TestData.RegularUser);
+
+        Assert.Equal(ServiceErrorType.Forbidden, result.ErrorType);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ByCreator_UsesStatusOnlyRepositoryWrite()
+    {
+        // User 2 ne task banaya, Admin ne user 5 ko assign kiya. Status badalne se assignee na badle.
+        var task = TestData.Task(10, createdBy: 2, assignedTo: 5);
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(task);
+        // Mock bhi asal repository ki tarah status likhta hai, taake lautaya gaya DTO check ho sake
+        _repository.Setup(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>()))
+            .Callback<int, TaskItemStatus, DateTime>((_, status, updatedAt) =>
+            {
+                task.Status = status;
+                task.UpdatedAt = updatedAt;
+            })
+            .ReturnsAsync(true);
+
+        var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.RegularUser);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TaskItemStatus.Completed, result.Data!.Status);
+        Assert.Equal(5, result.Data.AssignedToUserId);
+        Assert.Equal(5, task.AssignedToUserId);
+        _repository.Verify(r => r.UpdateStatusAsync(10, TaskItemStatus.Completed, It.IsAny<DateTime>()), Times.Once);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<TaskItem>()), Times.Never); // poori row kabhi nahi likhi
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ByUninvolvedUser_ReturnsForbidden()
+    {
+        _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(TestData.Task(10, createdBy: 1, assignedTo: 2));
+
+        var result = await _service.UpdateStatusAsync(10, TaskItemStatus.Completed, TestData.OtherUser);
+
+        Assert.Equal(ServiceErrorType.Forbidden, result.ErrorType);
+        _repository.Verify(r => r.UpdateStatusAsync(It.IsAny<int>(), It.IsAny<TaskItemStatus>(), It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WhenTaskDoesNotExist_ReturnsNotFound()
+    {
+        _repository.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((TaskItem?)null);
+
+        var result = await _service.UpdateStatusAsync(99, TaskItemStatus.Completed, TestData.Admin);
+
+        Assert.Equal(ServiceErrorType.NotFound, result.ErrorType);
+    }
+
+    [Fact]
     public async Task Delete_ByUserWhoDidNotCreateTask_ReturnsForbidden()
     {
         _repository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(TestData.Task(10, createdBy: 1, assignedTo: 2));

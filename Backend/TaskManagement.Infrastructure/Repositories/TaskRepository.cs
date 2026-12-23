@@ -84,6 +84,51 @@ public class TaskRepository : ITaskRepository
         await _context.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Sirf do columns ka UPDATE: SET Status = ..., UpdatedAt = ... WHERE Id = ...
+    /// Update(task) poori row likhta hai, jis se beech mein kisi aur ki tabdeeli (title, assignee)
+    /// purani qeemat se mit sakti thi. Yahan EF Core ko bata dete hain ke sirf yehi do properties badli hain.
+    /// </summary>
+    public async Task<bool> UpdateStatusAsync(int id, TaskItemStatus status, DateTime updatedAtUtc)
+    {
+        // Agar is context mein task pehle se load hai (service ne access check ke liye load kiya), wahi entry use karo
+        var tracked = _context.Tasks.Local.FirstOrDefault(t => t.Id == id);
+        if (tracked is null && !await _context.Tasks.AnyAsync(t => t.Id == id))
+        {
+            return false;
+        }
+
+        var entry = tracked is not null
+            ? _context.Entry(tracked)
+            : _context.Tasks.Attach(new TaskItem { Id = id }); // sirf key wala "stub", baqi columns nahi likhe jayenge
+
+        entry.Property(t => t.Status).CurrentValue = status;
+        entry.Property(t => t.Status).IsModified = true;
+        entry.Property(t => t.UpdatedAt).CurrentValue = updatedAtUtc;
+        entry.Property(t => t.UpdatedAt).IsModified = true;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Load karne ke baad kisi aur request ne task delete kar diya: UPDATE ne koi row nahi badli.
+            // Sirf isi soorat ko "nahi mila" (false) maante hain; koi aur database masla upar jata hai.
+            entry.State = EntityState.Detached;
+            if (!await _context.Tasks.AsNoTracking().AnyAsync(t => t.Id == id))
+            {
+                return false;
+            }
+
+            throw;
+        }
+
+        // Response mein database ki taaza qeematein aayen (agar beech mein kisi ne title waghera badla ho)
+        await entry.ReloadAsync();
+        return true;
+    }
+
     public async Task DeleteAsync(TaskItem task)
     {
         ArgumentNullException.ThrowIfNull(task);

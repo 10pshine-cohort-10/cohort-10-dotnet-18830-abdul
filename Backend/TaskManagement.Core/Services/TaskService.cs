@@ -143,15 +143,19 @@ public class TaskService : ITaskService
             return ServiceResult<TaskResponseDto>.Invalid("Due date cannot be in the past.");
         }
 
+        // Regular user: mojooda assignee wapas bhejna (koi tabdeeli nahi) allowed hai, taake Admin ka
+        // assign kiya hua task edit karne se khud ba khud usi user ko assign na ho jaye.
+        // Kisi aur ko naya assign karna sirf Admin kar sakta hai; khaali chhoda to khud ko assign.
         var assignedTo = dto.AssignedToUserId;
         if (!currentUser.IsAdmin)
         {
-            if (assignedTo.HasValue && assignedTo.Value != currentUser.UserId)
+            var keepsCurrentAssignee = assignedTo.HasValue && assignedTo == task.AssignedToUserId;
+            if (assignedTo.HasValue && assignedTo.Value != currentUser.UserId && !keepsCurrentAssignee)
             {
                 return ServiceResult<TaskResponseDto>.Forbidden("Only admins can assign tasks to other users.");
             }
 
-            assignedTo = currentUser.UserId;
+            assignedTo ??= currentUser.UserId;
         }
 
         var relationError = await ValidateRelationsAsync(dto.CategoryId, assignedTo);
@@ -170,6 +174,41 @@ public class TaskService : ITaskService
         task.UpdatedAt = DateTime.UtcNow;
 
         await _repository.UpdateAsync(task);
+
+        var updated = await _repository.GetByIdAsync(id);
+        return ServiceResult<TaskResponseDto>.Success((updated ?? task).ToDto());
+    }
+
+    /// <summary>
+    /// Sirf status badalta hai. Title, assignee, due date waghera ko haath nahi lagata, is liye
+    /// "Move to" button kisi aur ki tabdeeli ko overwrite nahi karta aur task kisi aur ko assign nahi hota.
+    /// </summary>
+    public async Task<ServiceResult<TaskResponseDto>> UpdateStatusAsync(int id, TaskItemStatus status, CurrentUser currentUser)
+    {
+        ArgumentNullException.ThrowIfNull(currentUser);
+
+        if (!Enum.IsDefined(status))
+        {
+            return ServiceResult<TaskResponseDto>.Invalid("Status must be Pending, InProgress or Completed.");
+        }
+
+        var task = await _repository.GetByIdAsync(id);
+        if (task is null)
+        {
+            return ServiceResult<TaskResponseDto>.NotFound($"Task with id {id} not found.");
+        }
+
+        if (!CanAccess(task, currentUser))
+        {
+            return ServiceResult<TaskResponseDto>.Forbidden("You do not have access to this task.");
+        }
+
+        // Repository sirf Status aur UpdatedAt columns likhta hai, baqi row ko nahi chhedta
+        var saved = await _repository.UpdateStatusAsync(id, status, DateTime.UtcNow);
+        if (!saved)
+        {
+            return ServiceResult<TaskResponseDto>.NotFound($"Task with id {id} not found.");
+        }
 
         var updated = await _repository.GetByIdAsync(id);
         return ServiceResult<TaskResponseDto>.Success((updated ?? task).ToDto());

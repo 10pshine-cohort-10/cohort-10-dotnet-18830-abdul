@@ -6,6 +6,7 @@ using Moq;
 using TaskManagement.API.Controllers;
 using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Tasks;
+using TaskManagement.Core.Enums;
 using TaskManagement.Core.Interfaces;
 
 namespace TaskManagement.Tests.Controllers;
@@ -124,6 +125,18 @@ public class TasksControllerTests
 
         var result = Assert.IsType<ObjectResult>(response.Result);
         Assert.Equal(StatusCodes.Status400BadRequest, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WhenSuccessful_ReturnsOkAndPassesStatusToService()
+    {
+        _service.Setup(s => s.UpdateStatusAsync(5, TaskItemStatus.Completed, It.IsAny<CurrentUser>()))
+            .ReturnsAsync(ServiceResult<TaskResponseDto>.Success(SampleDto()));
+
+        var response = await _controller.UpdateStatus(5, new UpdateTaskStatusDto { Status = TaskItemStatus.Completed });
+
+        Assert.IsType<OkObjectResult>(response.Result);
+        _service.Verify(s => s.UpdateStatusAsync(5, TaskItemStatus.Completed, It.Is<CurrentUser>(u => u.UserId == 2)), Times.Once);
     }
 
     [Fact]
