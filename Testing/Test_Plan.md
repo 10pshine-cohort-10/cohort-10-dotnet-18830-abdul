@@ -59,7 +59,8 @@ Requests are in `Backend/TaskManagement.API/TaskManagement.API.http`. They can a
 | TC-23 | Dashboard | Summary as Admin and as User | 200, scope `AllTasks` / `MyTasks` | |
 | TC-24 | Categories | List categories | 200, 3 categories | |
 | TC-25 | Tasks | The user creates a task, the admin reassigns it to another user, then the user (still its creator) sends `PATCH /api/tasks/{id}/status` with `Completed` | 200, status `Completed`, assignee unchanged | |
-| TC-26 | Validation | `PATCH /api/tasks/{id}/status` with an empty body | 400 "Status is required." | |
+| TC-26 | Validation | `PATCH /api/tasks/{id}/status` with no request body at all | 400, `errors[""]` contains "A non-empty request body is required." | |
+| TC-27 | Validation | `PATCH /api/tasks/{id}/status` with body `{}` | 400, `errors["Status"]` contains "Status is required." | |
 
 ---
 
