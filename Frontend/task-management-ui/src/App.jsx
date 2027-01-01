@@ -6,6 +6,8 @@ import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProfilePage from './pages/ProfilePage'
 import SignupPage from './pages/SignupPage'
+import TaskDetailPage from './pages/TaskDetailPage'
+import { EditTaskPage, NewTaskPage } from './pages/TaskEditorPages'
 import TasksPage from './pages/TasksPage'
 import './App.css'
 
@@ -24,6 +26,9 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/tasks/new" element={<NewTaskPage />} />
+          <Route path="/tasks/:id" element={<TaskDetailPage />} />
+          <Route path="/tasks/:id/edit" element={<EditTaskPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>

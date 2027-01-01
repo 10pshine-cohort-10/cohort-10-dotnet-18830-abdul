@@ -1,6 +1,7 @@
 using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Dashboard;
 using TaskManagement.Core.DTOs.Tasks;
+using TaskManagement.Core.Enums;
 
 namespace TaskManagement.Core.Interfaces;
 
@@ -14,6 +15,7 @@ public interface ITaskService
     Task<ServiceResult<TaskResponseDto>> GetByIdAsync(int id, CurrentUser currentUser);
     Task<ServiceResult<TaskResponseDto>> CreateAsync(CreateTaskDto dto, CurrentUser currentUser);
     Task<ServiceResult<TaskResponseDto>> UpdateAsync(int id, UpdateTaskDto dto, CurrentUser currentUser);
+    Task<ServiceResult<TaskResponseDto>> UpdateStatusAsync(int id, TaskItemStatus status, CurrentUser currentUser);
     Task<ServiceResult<bool>> DeleteAsync(int id, CurrentUser currentUser);
     Task<DashboardSummaryDto> GetSummaryAsync(CurrentUser currentUser);
 }

@@ -1,6 +1,7 @@
 using TaskManagement.Core.Common;
 using TaskManagement.Core.DTOs.Tasks;
 using TaskManagement.Core.Entities;
+using TaskManagement.Core.Enums;
 
 namespace TaskManagement.Core.Interfaces;
 
@@ -16,6 +17,11 @@ public interface ITaskRepository
     Task<TaskItem?> GetByIdAsync(int id);
     Task AddAsync(TaskItem task);
     Task UpdateAsync(TaskItem task);
+    /// <summary>
+    /// Database mein SIRF Status aur UpdatedAt likhta hai (baqi columns ko haath nahi lagata).
+    /// False = is Id ka task mojood nahi.
+    /// </summary>
+    Task<bool> UpdateStatusAsync(int id, TaskItemStatus status, DateTime updatedAtUtc);
     Task DeleteAsync(TaskItem task);
     Task<bool> CategoryExistsAsync(int categoryId);
     Task<bool> UserExistsAsync(int userId);
